@@ -52,7 +52,7 @@ enum MRMSRadarService {
     do {
       var request = URLRequest(url: url)
       request.timeoutInterval = 4
-      request.setValue("DayCast/1.0 (https://daycast.app)", forHTTPHeaderField: "User-Agent")
+      request.setValue("DayCast/1.0 (https://scubasteve1999.github.io/GrokCast/support.html)", forHTTPHeaderField: "User-Agent")
       let (data, response) = try await session.data(for: request)
       guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode)
       else {

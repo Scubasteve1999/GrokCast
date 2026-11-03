@@ -13,7 +13,7 @@ final class IEMRadarService {
   private static let scanListBase = "https://mesonet.agron.iastate.edu/json/radar"
   private static let siteListURL = URL(
     string: "https://mesonet.agron.iastate.edu/json/network.py?network=NEXRAD")!
-  static let userAgent = "DayCast/1.0 (https://daycast.app)"
+  static let userAgent = "DayCast/1.0 (https://scubasteve1999.github.io/GrokCast/support.html)"
   static let requestTimeout: TimeInterval = 8
 
   /// Beyond this the site's low-level beam is too high to be useful (and we're likely non-US).

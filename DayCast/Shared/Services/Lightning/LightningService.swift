@@ -14,7 +14,7 @@ enum LightningServiceError: Error, Equatable {
 enum LightningService {
   static let queryRadiusKM = 100
   static let requestLimit = 1000
-  static let userAgent = "DayCast/1.0 (https://daycast.app)"
+  static let userAgent = "DayCast/1.0 (https://scubasteve1999.github.io/GrokCast/support.html)"
 
   private static let isoFormatterWithFractional: ISO8601DateFormatter = {
     let formatter = ISO8601DateFormatter()

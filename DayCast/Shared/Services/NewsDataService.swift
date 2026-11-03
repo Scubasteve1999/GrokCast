@@ -68,7 +68,7 @@ enum NewsDataService {
     guard let url = comps.url else { return .failed }
     do {
       var request = URLRequest(url: url)
-      request.setValue("DayCast/1.0 (https://daycast.app)", forHTTPHeaderField: "User-Agent")
+      request.setValue("DayCast/1.0 (https://scubasteve1999.github.io/GrokCast/support.html)", forHTTPHeaderField: "User-Agent")
       request.timeoutInterval = 15
       let (data, response) = try await URLSession.shared.data(for: request)
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0

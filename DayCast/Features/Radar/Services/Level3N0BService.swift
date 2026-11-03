@@ -7,7 +7,7 @@ import Foundation
 /// (anonymous HTTP, no-sign-request). Decode + polar paint live on device.
 enum Level3N0BService {
   static let bucketHost = "https://unidata-nexrad-level3.s3.amazonaws.com"
-  private static let userAgent = "DayCast/1.0 (https://daycast.app)"
+  private static let userAgent = "DayCast/1.0 (https://scubasteve1999.github.io/GrokCast/support.html)"
   private static let requestTimeout: TimeInterval = 8
   private static let listTimeout: TimeInterval = 8
   private static let maxConcurrentDownloads = 6
