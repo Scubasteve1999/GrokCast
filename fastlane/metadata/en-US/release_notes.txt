@@ -5,5 +5,3 @@ One rain time per screen. When the models disagree, Today says "timing not locke
 New free Air Quality card on Today: the US AQI, what it means, the main pollutant, and one line of plain advice.
 
 Fixed a rare crash when saved Sky Check history couldn't load.
-
-Radar: Live, National and 12-hr radar now run on NOAA and Iowa State radar data, so they keep working if a paid provider goes down. The lightning layer is still paused.
