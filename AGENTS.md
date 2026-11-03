@@ -54,15 +54,19 @@ Run all commands from the app repo root above.
 ### Build
 
 ```bash
+# Name lookups can fail ("Unable to find a device") when several runtimes exist; use the ID.
+SIM_ID=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max (' | grep -oE '[0-9A-F-]{36}')
 xcodebuild -project DayCast.xcodeproj -scheme DayCast \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' build
+  -destination "id=$SIM_ID" build
 ```
 
 Clean build when needed:
 
 ```bash
+# Name lookups can fail ("Unable to find a device") when several runtimes exist; use the ID.
+SIM_ID=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max (' | grep -oE '[0-9A-F-]{36}')
 xcodebuild -project DayCast.xcodeproj -scheme DayCast \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' clean build
+  -destination "id=$SIM_ID" clean build
 ```
 
 ### Test
@@ -70,8 +74,10 @@ xcodebuild -project DayCast.xcodeproj -scheme DayCast \
 Always run tests after non-trivial changes:
 
 ```bash
+# Name lookups can fail ("Unable to find a device") when several runtimes exist; use the ID.
+SIM_ID=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max (' | grep -oE '[0-9A-F-]{36}')
 xcodebuild -project DayCast.xcodeproj -scheme DayCast \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' test
+  -destination "id=$SIM_ID" test
 ```
 
 Targets: `DayCast`, `DayCastWidgets`, `DayCastTests`, `DayCastUITests`.
