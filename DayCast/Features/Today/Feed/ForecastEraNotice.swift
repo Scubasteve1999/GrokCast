@@ -39,7 +39,7 @@ enum ForecastEraNotice {
   /// Overridable so tests use an isolated suite. The test bundle is hosted by the app.
   nonisolated(unsafe) static var store: UserDefaults = .standard
   /// Tests replace this. Production hits `GET /era-notice`.
-  nonisolated(unsafe) static var dataLoader: @Sendable () async -> Data? = liveLoad
+  nonisolated(unsafe) static var dataLoader: @Sendable () async -> Data? = { await liveLoad() }
 
   /// NCEP production implementation, 1200 UTC (SCN 26-48 Updated AAE, Oct 2 2026; was Oct 14).
   /// May slip again on a Critical Weather Day. Matches the worker KV `current`.
