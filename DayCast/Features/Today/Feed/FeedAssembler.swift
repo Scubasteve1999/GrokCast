@@ -92,3 +92,60 @@ enum FeedAssembler {
     }
   }
 }
+
+/// One calm sentence at the top of Today, built only from data DayCast already has.
+/// Priority: active NWS warning > REFS timing window > REFS dry consensus > hourly
+/// precip chance. Never a minute clock; windows stay windows.
+enum TodaySummaryLine {
+  static let likelyChance = 50
+  static let dryMaxChance = 20
+  static let lookaheadHours = 12
+
+  static func sentence(
+    warningEvent: String?,
+    refs: RefsAgreementPayload?,
+    ensembleDisagrees: Bool = false,
+    hourly: [HourlyForecast],
+    now: Date = Date(),
+    timeZone: TimeZone
+  ) -> String? {
+    if let warningEvent, !warningEvent.isEmpty {
+      return "\(warningEvent) in effect · follow NWS"
+    }
+    if let refs {
+      if let window = refs.timingWindow, window.endLocal > now {
+        let range = RefsAgreementCopy.windowPhrase(window, timeZone: timeZone)
+        // Never say "agree" while the honesty strip below says the models disagree.
+        let phrase = ensembleDisagrees ? "timing not locked" : agreementPhrase(refs)
+        return "Rain likely \(range) · \(phrase)"
+      }
+      if refs.agreementTier == .dryConsensus, !ensembleDisagrees {
+        return "Staying dry · models agree"
+      }
+    }
+    let upcoming = hourly
+      .filter { $0.time >= RefsAgreement.floorHour(now) }
+      .prefix(lookaheadHours)
+    guard !upcoming.isEmpty else { return nil }
+    if let wet = upcoming.first(where: { $0.precipChance >= likelyChance }) {
+      let noun = (wet.snowfall ?? 0) > 0 ? "Snow" : "Rain"
+      if wet.time <= now { return "\(noun) likely now" }
+      return "\(noun) likely around \(RefsAgreement.hourLabel(wet.time, timeZone: timeZone))"
+    }
+    if upcoming.allSatisfy({ $0.precipChance < dryMaxChance }) {
+      return "Dry next \(upcoming.count) hours"
+    }
+    return "Low rain chance next \(upcoming.count) hours"
+  }
+
+  static func agreementPhrase(_ refs: RefsAgreementPayload) -> String {
+    if refs.divergence?.present == true { return "timing not locked" }
+    switch refs.agreementTier {
+    case .locked: return "models agree"
+    case .likelyWindow: return "models mostly agree"
+    case .wideWindow: return "timing is loose"
+    case .split: return "timing not locked"
+    case .dryConsensus: return "models agree"
+    }
+  }
+}

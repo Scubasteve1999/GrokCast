@@ -492,3 +492,70 @@ final class FeedAssemblerTests: XCTestCase {
     )
   }
 }
+
+final class TodaySummaryLineTests: XCTestCase {
+  private let now = Date(timeIntervalSince1970: 1_767_290_400)  // 2026-01-01 18:00 UTC = noon CT
+  private let ct = TimeZone(identifier: "America/Chicago")!
+
+  private func hours(_ chances: [Int], snow: Double? = nil) -> [HourlyForecast] {
+    chances.enumerated().map { index, chance in
+      HourlyForecast(
+        time: now.addingTimeInterval(Double(index) * 3_600), temp: 60, precipChance: chance,
+        weatherCode: 2, symbolName: "cloud", rain: nil, showers: nil, snowfall: snow, isDay: true)
+    }
+  }
+
+  private func refs(
+    _ tier: RefsAgreementTier, window: Bool = true, divergent: Bool = false
+  ) -> RefsAgreementPayload {
+    RefsAgreementPayload(
+      agreementTier: tier,
+      timingWindow: window
+        ? RefsTimingWindow(
+          startLocal: now.addingTimeInterval(3 * 3_600),
+          endLocal: now.addingTimeInterval(5 * 3_600), widthHours: 2, softPeakLocal: nil)
+        : nil,
+      sources: RefsAgreementSources(refsCycle: "12z", domain: "conus", hrrrCycle: nil, labels: ["REFS"]),
+      divergence: divergent ? RefsDivergence(present: true, hrrrPeakLocal: nil, sentence: "x") : nil,
+      asOf: now, parallel: false)
+  }
+
+  private func line(warning: String? = nil, refs: RefsAgreementPayload? = nil, hourly: [HourlyForecast] = [])
+    -> String?
+  {
+    TodaySummaryLine.sentence(warningEvent: warning, refs: refs, hourly: hourly, now: now, timeZone: ct)
+  }
+
+  func testWarningWinsOverEverything() {
+    XCTAssertEqual(
+      line(warning: "Tornado Warning", refs: refs(.locked), hourly: hours([90])),
+      "Tornado Warning in effect · follow NWS")
+  }
+
+  func testRefsWindowWithAgreement() {
+    XCTAssertEqual(line(refs: refs(.locked)), "Rain likely 3 to 5pm · models agree")
+    XCTAssertEqual(line(refs: refs(.likelyWindow)), "Rain likely 3 to 5pm · models mostly agree")
+    XCTAssertEqual(line(refs: refs(.locked, divergent: true)), "Rain likely 3 to 5pm · timing not locked")
+  }
+
+  func testHonestyStripDisagreementOverridesAgreeWording() {
+    XCTAssertEqual(
+      TodaySummaryLine.sentence(
+        warningEvent: nil, refs: refs(.likelyWindow), ensembleDisagrees: true, hourly: [], now: now,
+        timeZone: ct),
+      "Rain likely 3 to 5pm · timing not locked")
+  }
+
+  func testRefsDryConsensus() {
+    XCTAssertEqual(line(refs: refs(.dryConsensus, window: false)), "Staying dry · models agree")
+  }
+
+  func testHourlyFallbacks() {
+    XCTAssertEqual(line(hourly: hours([10, 20, 60, 70])), "Rain likely around 2pm")
+    XCTAssertEqual(line(hourly: hours([80])), "Rain likely now")
+    XCTAssertEqual(line(hourly: hours([0, 60], snow: 1)), "Snow likely around 1pm")
+    XCTAssertEqual(line(hourly: hours([5, 10, 15])), "Dry next 3 hours")
+    XCTAssertEqual(line(hourly: hours([5, 30, 15])), "Low rain chance next 3 hours")
+    XCTAssertNil(line())
+  }
+}

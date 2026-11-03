@@ -130,6 +130,18 @@ struct TodayFeedView: View {
     return refsStore.payload(for: store.currentLocation?.id.uuidString)
   }
 
+  /// Calm one-liner above Now: warning, REFS window/agreement, or hourly chance.
+  private var summaryLine: String? {
+    guard store.weatherError == nil || !weather.hourly.isEmpty else { return nil }
+    return TodaySummaryLine.sentence(
+      warningEvent: officialWarningEvent,
+      refs: refsPayload,
+      ensembleDisagrees: honestyContent?.showsEnsembleLine == true,
+      hourly: weather.hourly,
+      timeZone: weather.locationTimeZone
+    )
+  }
+
   private var feedRows: [TodayFeedRow] {
     FeedAssembler.rows(
       items: feedItems,
@@ -181,6 +193,16 @@ struct TodayFeedView: View {
       ScrollView {
         VStack(spacing: 0) {
           VStack(spacing: TodayGlanceLayout.feedSpacing) {
+            if let summaryLine {
+              Text(summaryLine)
+                .font(DesignTokens.Typography.callout())
+                .foregroundStyle(Color.white.opacity(0.9))
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, DesignTokens.Spacing.space8)
+                .accessibilityIdentifier("today.summaryLine")
+            }
             ForEach(heroRows) { row in
               switch row {
               case .errorBanner:
