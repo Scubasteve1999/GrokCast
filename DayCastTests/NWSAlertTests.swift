@@ -4,6 +4,14 @@ import XCTest
 
 final class NWSAlertTests: XCTestCase {
 
+  override func setUp() {
+    super.setUp()
+    UserDefaults.standard.removeObject(forKey: AlertHistoryStore.historyKey)
+    UserDefaults.standard.removeObject(forKey: AlertHistoryStore.historyByLocationKey)
+    UserDefaults.standard.removeObject(forKey: AlertHistoryStore.notifiedIDsKey)
+    UserDefaults.standard.removeObject(forKey: AlertHistoryStore.initialSyncKey)
+  }
+
   private func makeAlert(
     event: String = "Special Weather Statement",
     severity: String? = nil,
@@ -267,6 +275,100 @@ final class NWSAlertTests: XCTestCase {
     XCTAssertNil(UserDefaults.standard.data(forKey: AlertHistoryStore.historyKey))
   }
 
+  func testAlertHistoryMergePreservesFirstSeenAndRefreshesFields() {
+    let firstSeen = Date().addingTimeInterval(-3_600)
+    let originalExpiry = firstSeen.addingTimeInterval(3_600)
+    let refreshedExpiry = firstSeen.addingTimeInterval(7_200)
+    let existing = NWSAlert(
+      id: "warning",
+      event: "Tornado Warning",
+      severity: "Severe",
+      headline: "Original headline",
+      description: nil,
+      instruction: nil,
+      sent: firstSeen,
+      expires: originalExpiry,
+      areaDesc: "Original area",
+      latitude: 35.0,
+      longitude: -90.0,
+      firstSeen: firstSeen
+    )
+    let fetched = NWSAlert(
+      id: "warning",
+      event: "Tornado Warning",
+      severity: "Extreme",
+      headline: "Updated headline",
+      description: "Take shelter now.",
+      instruction: "Move to a basement.",
+      sent: nil,
+      expires: refreshedExpiry,
+      areaDesc: "Updated area",
+      latitude: nil,
+      longitude: nil
+    )
+
+    let merged = AlertHistoryStore.merge(fetched: [fetched], into: [existing])
+
+    XCTAssertEqual(merged.count, 1)
+    XCTAssertEqual(merged[0].firstSeen, firstSeen)
+    XCTAssertEqual(merged[0].sent, firstSeen)
+    XCTAssertEqual(merged[0].expires, refreshedExpiry)
+    XCTAssertEqual(merged[0].headline, "Updated headline")
+    XCTAssertEqual(merged[0].latitude, 35.0)
+    XCTAssertEqual(merged[0].longitude, -90.0)
+  }
+
+  func testAlertHistorySavePrunesRecordsOutsideRetentionWindow() {
+    let locationID = UUID()
+    let stale = NWSAlert(
+      id: "stale",
+      event: "Tornado Warning",
+      severity: "Severe",
+      headline: nil,
+      description: nil,
+      instruction: nil,
+      expires: nil,
+      areaDesc: nil,
+      latitude: nil,
+      longitude: nil,
+      firstSeen: Date().addingTimeInterval(-15 * 24 * 60 * 60)
+    )
+
+    AlertHistoryStore.saveHistory([stale], for: locationID)
+
+    XCTAssertTrue(AlertHistoryStore.loadHistory(for: locationID).isEmpty)
+  }
+
+  func testNotifiedIDsRetainNewIDsAndDropIDsAbsentFromHistory() {
+    let locationID = UUID()
+    let active = NWSAlert(
+      id: "active",
+      event: "Tornado Warning",
+      severity: "Severe",
+      headline: nil,
+      description: nil,
+      instruction: nil,
+      expires: nil,
+      areaDesc: nil,
+      latitude: nil,
+      longitude: nil
+    )
+    AlertHistoryStore.saveHistory([active], for: locationID)
+    UserDefaults.standard.set(["expired"], forKey: AlertHistoryStore.notifiedIDsKey)
+
+    AlertHistoryStore.markNotified(ids: ["active", "newlyDelivered"])
+
+    XCTAssertEqual(AlertHistoryStore.loadNotifiedIDs(), ["active", "newlyDelivered"])
+  }
+
+  func testInitialAlertSyncStateRoundTrips() {
+    XCTAssertFalse(AlertHistoryStore.hasCompletedInitialAlertSync())
+
+    AlertHistoryStore.markInitialAlertSyncComplete()
+
+    XCTAssertTrue(AlertHistoryStore.hasCompletedInitialAlertSync())
+  }
+
   // MARK: - /alerts/active decoding
 
   func testAlertWithNullFieldsStillDecodes() throws {
@@ -382,6 +484,8 @@ final class NWSAlertTests: XCTestCase {
   override func tearDown() {
     UserDefaults.standard.removeObject(forKey: AlertHistoryStore.historyKey)
     UserDefaults.standard.removeObject(forKey: AlertHistoryStore.historyByLocationKey)
+    UserDefaults.standard.removeObject(forKey: AlertHistoryStore.notifiedIDsKey)
+    UserDefaults.standard.removeObject(forKey: AlertHistoryStore.initialSyncKey)
     super.tearDown()
   }
 }
