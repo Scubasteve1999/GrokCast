@@ -1,17 +1,9 @@
-12-hr radar is back. Future radar now uses NOAA's HRRR forecast model, so you can scrub the next 12 hours of rain and storms anywhere in the continental US. Outside the US, the Radar tab tells you it's US-only instead of showing a blank map.
+A one-line summary now sits at the top of Today: when rain is likely, how sure the models are, or an active NWS warning.
 
-Undo for deleted cities. Swipe a saved city away by mistake? Tap Undo to bring it right back.
+One rain time per screen. When the models disagree, Today says "timing not locked" instead of showing two different windows.
 
-Location off? Today still works. Pick a saved city or tap Search for a city.
+New free Air Quality card on Today: the US AQI, what it means, the main pollutant, and one line of plain advice.
 
-Larger text no longer cuts off Feels like, High and Low on Today.
+Fixed a rare crash when saved Sky Check history couldn't load.
 
-Tap the radar map on Today to jump straight to the Radar tab.
-
-Sky Check answers stream in more smoothly.
-
-Alerts outside the US explain what's covered instead of pointing you to the National Weather Service.
-
-With Reduce Motion on, 12-hr radar waits for you to press Play. VoiceOver now announces the selected tab and radar mode.
-
-The lightning layer is paused while we line up a new data source.
+Radar: Live, National and 12-hr radar now run on NOAA and Iowa State radar data, so they keep working if a paid provider goes down. The lightning layer is still paused.
