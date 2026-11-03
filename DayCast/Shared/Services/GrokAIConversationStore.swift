@@ -15,8 +15,10 @@ enum BriefingThreadScope {
 /// Sky Check photo turns persist a capped JPEG thumb (`SkyCheckPersistedThumbnail`);
 /// camera/library originals and `lastStormImageData` never enter this store.
 final class GrokAIConversationStore {
-  private let modelContainer: ModelContainer
-  private let modelContext: ModelContext
+  private let modelContainer: ModelContainer?
+  /// Nil only if SwiftData can't even open an in-memory store; history is then
+  /// simply not persisted (loads return empty, saves are no-ops) instead of crashing.
+  private let modelContext: ModelContext?
 
   convenience init() {
     self.init(inMemory: false)
@@ -40,14 +42,20 @@ final class GrokAIConversationStore {
       let configuration = inMemory
         ? ModelConfiguration(isStoredInMemoryOnly: true)
         : ModelConfiguration(url: storeURL)
-      modelContainer = try ModelContainer(for: schema, configurations: configuration)
-      modelContext = ModelContext(modelContainer)
+      let container = try ModelContainer(for: schema, configurations: configuration)
+      modelContainer = container
+      modelContext = ModelContext(container)
     } catch {
       // Failed to create persistent ModelContainer, falling back to in-memory (log removed)
       let schema = Schema([ChatMessageEntity.self])
       let fallbackConfig = ModelConfiguration(isStoredInMemoryOnly: true)
-      modelContainer = try! ModelContainer(for: schema, configurations: fallbackConfig)
-      modelContext = ModelContext(modelContainer)
+      if let container = try? ModelContainer(for: schema, configurations: fallbackConfig) {
+        modelContainer = container
+        modelContext = ModelContext(container)
+      } else {
+        modelContainer = nil
+        modelContext = nil
+      }
     }
   }
 
@@ -56,7 +64,7 @@ final class GrokAIConversationStore {
   /// batch-created turns can share the same `Date()`.
   func loadHistory(for locationID: UUID?) throws -> [ChatMessage] {
     try discardUnscopedMessages()
-    guard let locationID else { return [] }
+    guard let locationID, let modelContext else { return [] }
     let descriptor = FetchDescriptor<ChatMessageEntity>(
       predicate: #Predicate { $0.locationID == locationID }
     )
@@ -68,6 +76,7 @@ final class GrokAIConversationStore {
   /// User-turn thumbs are compressed + capped; other cities are not rewritten.
   /// Writes `sequenceIndex` from array order so equal timestamps stay stable.
   func saveHistory(_ messages: [ChatMessage], for locationID: UUID) throws {
+    guard let modelContext else { return }
     try discardUnscopedMessages()
     try deleteAllPersisted(for: locationID, withoutSaving: true)
 
@@ -106,6 +115,7 @@ final class GrokAIConversationStore {
   }
 
   private func discardUnscopedMessages() throws {
+    guard let modelContext else { return }
     let descriptor = FetchDescriptor<ChatMessageEntity>()
     let entities = try modelContext.fetch(descriptor)
     let unscoped = entities.filter { $0.locationID == nil }
@@ -117,6 +127,7 @@ final class GrokAIConversationStore {
   }
 
   private func deleteAllPersisted(for locationID: UUID, withoutSaving: Bool) throws {
+    guard let modelContext else { return }
     let descriptor = FetchDescriptor<ChatMessageEntity>(
       predicate: #Predicate { $0.locationID == locationID }
     )
