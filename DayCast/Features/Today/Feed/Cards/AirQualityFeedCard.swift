@@ -79,9 +79,11 @@ struct AirQualityTodayCard: View {
           .font(DesignTokens.Typography.callout())
           .foregroundStyle(DesignTokens.Palette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-        Text(AirQualityCardCopy.pollenLine(pollen))
-          .font(DesignTokens.Typography.caption())
-          .foregroundStyle(DesignTokens.Palette.textTertiary)
+        if let pollenLine = AirQualityCardCopy.pollenLine(pollen) {
+          Text(pollenLine)
+            .font(DesignTokens.Typography.caption())
+            .foregroundStyle(DesignTokens.Palette.textTertiary)
+        }
       }
       .padding(DesignTokens.Spacing.space16)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -96,10 +98,9 @@ struct AirQualityTodayCard: View {
 }
 
 enum AirQualityCardCopy {
-  static let pollenUnavailable = "Pollen: no free data for this area"
-
-  static func pollenLine(_ pollen: PollenConditions?) -> String {
-    guard let pollen, pollen.hasData, let category = pollen.category else { return pollenUnavailable }
+  /// Nil (row hidden) when there's no real pollen data, e.g. the US on Open-Meteo.
+  static func pollenLine(_ pollen: PollenConditions?) -> String? {
+    guard let pollen, pollen.hasData, let category = pollen.category else { return nil }
     return "Pollen: \(category)"
   }
 
@@ -108,7 +109,7 @@ enum AirQualityCardCopy {
     var parts = ["Air quality \(aqi), \(category.title)"]
     if let mainPollutant { parts.append("Main pollutant \(mainPollutant)") }
     parts.append(category.shortAdvice)
-    parts.append(pollenLine(pollen))
+    if let line = pollenLine(pollen) { parts.append(line) }
     return parts.joined(separator: ". ")
   }
 }

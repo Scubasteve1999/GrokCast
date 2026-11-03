@@ -624,7 +624,10 @@ final class AirQualityTodayCardTests: XCTestCase {
     let pollen = PollenConditions.from(
       grass: hourly.grass_pollen?.first ?? nil, birch: hourly.birch_pollen?.first ?? nil,
       alder: hourly.alder_pollen?.first ?? nil, ragweed: hourly.ragweed_pollen?.first ?? nil)
-    XCTAssertEqual(AirQualityCardCopy.pollenLine(pollen), AirQualityCardCopy.pollenUnavailable)
+    XCTAssertNil(AirQualityCardCopy.pollenLine(pollen))
+    XCTAssertEqual(
+      AirQualityCardCopy.pollenLine(PollenConditions(grass: 60, birch: nil, alder: nil, ragweed: nil))?
+        .hasPrefix("Pollen: "), true)
   }
 
   func testOlderReplyWithoutSubIndicesStillDecodes() throws {
