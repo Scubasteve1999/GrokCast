@@ -546,6 +546,32 @@ final class TodaySummaryLineTests: XCTestCase {
       "Rain likely 3 to 5pm · timing not locked")
   }
 
+  func testHourlyTimeSaysNotLockedWhenEnsembleDisagrees() {
+    XCTAssertEqual(
+      TodaySummaryLine.sentence(
+        warningEvent: nil, refs: nil, ensembleDisagrees: true, hourly: hours([10, 60]), now: now,
+        timeZone: ct),
+      "Rain likely around 1pm · timing not locked")
+  }
+
+  func testOnlyTimedLinesClaimTheRainTime() {
+    XCTAssertTrue(TodaySummaryLine.statesTiming("Rain likely 3 to 5pm · models agree"))
+    XCTAssertTrue(TodaySummaryLine.statesTiming("Snow likely now"))
+    XCTAssertFalse(TodaySummaryLine.statesTiming("Dry next 12 hours"))
+    XCTAssertFalse(TodaySummaryLine.statesTiming("Tornado Warning in effect · follow NWS"))
+    XCTAssertFalse(TodaySummaryLine.statesTiming(nil))
+  }
+
+  func testStripDropsEnsembleRangeButKeepsOffice() {
+    let content = HonestyStripCopy.Content(
+      wfoLabel: "NWS Memphis", headline: nil, snippet: "AFD snippet",
+      ensembleSentence: "models disagree — rain may start 3–8pm")
+    let trimmed = content.withoutEnsembleTiming()
+    XCTAssertEqual(trimmed.primaryLine, "NWS Memphis")
+    XCTAssertFalse(trimmed.showsEnsembleLine)
+    XCTAssertEqual(trimmed.secondLine, "AFD snippet")
+  }
+
   func testRefsDryConsensus() {
     XCTAssertEqual(line(refs: refs(.dryConsensus, window: false)), "Staying dry · models agree")
   }

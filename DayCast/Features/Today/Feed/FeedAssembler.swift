@@ -129,13 +129,21 @@ enum TodaySummaryLine {
     guard !upcoming.isEmpty else { return nil }
     if let wet = upcoming.first(where: { $0.precipChance >= likelyChance }) {
       let noun = (wet.snowfall ?? 0) > 0 ? "Snow" : "Rain"
-      if wet.time <= now { return "\(noun) likely now" }
-      return "\(noun) likely around \(RefsAgreement.hourLabel(wet.time, timeZone: timeZone))"
+      let suffix = ensembleDisagrees ? " · timing not locked" : ""
+      if wet.time <= now { return "\(noun) likely now\(suffix)" }
+      return "\(noun) likely around \(RefsAgreement.hourLabel(wet.time, timeZone: timeZone))\(suffix)"
     }
     if upcoming.allSatisfy({ $0.precipChance < dryMaxChance }) {
       return "Dry next \(upcoming.count) hours"
     }
     return "Low rain chance next \(upcoming.count) hours"
+  }
+
+  /// True when the line states a rain/snow time. Today then hides the honesty
+  /// strip's ensemble range so the screen carries exactly one rain time.
+  static func statesTiming(_ sentence: String?) -> Bool {
+    guard let sentence else { return false }
+    return sentence.hasPrefix("Rain likely") || sentence.hasPrefix("Snow likely")
   }
 
   static func agreementPhrase(_ refs: RefsAgreementPayload) -> String {

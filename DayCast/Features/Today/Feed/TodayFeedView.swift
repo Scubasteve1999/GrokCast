@@ -111,6 +111,14 @@ struct TodayFeedView: View {
     )
   }
 
+  /// One rain time per screen: when the summary line gives one, the strip keeps
+  /// the office line but drops its ensemble range.
+  private var displayedHonestyContent: HonestyStripCopy.Content? {
+    guard let honestyContent else { return nil }
+    return TodaySummaryLine.statesTiming(summaryLine)
+      ? honestyContent.withoutEnsembleTiming() : honestyContent
+  }
+
   private var showsStandaloneHonestyStrip: Bool {
     HonestyStripCopy.showsStandaloneStrip(
       hasWFO: honestyContent != nil,
@@ -210,8 +218,8 @@ struct TodayFeedView: View {
                   errorBanner(error)
                 }
               case .honestyStrip:
-                if let honestyContent {
-                  HonestyStrip(content: honestyContent, sitsOnPhoto: true)
+                if let displayedHonestyContent {
+                  HonestyStrip(content: displayedHonestyContent, sitsOnPhoto: true)
                 }
               case .forecastEraNotice:
                 forecastEraNoticeBanner(sitsOnPhoto: true)
@@ -330,7 +338,7 @@ struct TodayFeedView: View {
       AlertsFeedCard(
         alerts: store.displayableGroupedAlerts,
         sitsOnPhoto: true,
-        honesty: honestyContent
+        honesty: displayedHonestyContent
       ) { alert in
         Analytics.track(.feedCardTap, parameters: ["card": item.analyticsName])
         selectedAlert = alert

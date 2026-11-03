@@ -17,6 +17,12 @@ enum HonestyStripCopy {
 
     var showsEnsembleLine: Bool { ensembleSentence != nil }
 
+    /// Today's summary line already owns rain timing (and says "timing not locked").
+    /// Drop the ensemble range so two different windows never stack on one screen.
+    func withoutEnsembleTiming() -> Content {
+      Content(wfoLabel: wfoLabel, headline: headline, snippet: snippet, ensembleSentence: nil)
+    }
+
     /// Calm: `NWS Memphis`. Watch/warning: `NWS Memphis · severe thunderstorm watch until 9pm`.
     var primaryLine: String {
       if let headline {
