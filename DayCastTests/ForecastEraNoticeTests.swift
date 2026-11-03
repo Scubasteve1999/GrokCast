@@ -14,7 +14,7 @@ final class ForecastEraNoticeTests: XCTestCase {
   }
 
   override func tearDown() {
-    ForecastEraNotice.dataLoader = ForecastEraNotice.liveLoad
+    ForecastEraNotice.dataLoader = { await ForecastEraNotice.liveLoad() }
     ForecastEraNotice.store = .standard
     suite.removePersistentDomain(forName: Self.suiteName)
     suite = nil

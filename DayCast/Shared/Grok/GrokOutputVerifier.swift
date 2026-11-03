@@ -35,9 +35,12 @@ enum GrokOutputVerifier {
   @MainActor
   static func verify(
     _ subject: Subject,
-    subscription: SubscriptionManager = .shared,
+    subscription: SubscriptionManager? = nil,
     session: URLSession = .shared
   ) async -> Verdict {
+    // Resolved inside the @MainActor body: a `.shared` default argument is
+    // evaluated nonisolated, which Swift 6 rejects.
+    let subscription = subscription ?? .shared
     // Pro only: the proxy is the only place the TypeSafe key lives. A personal xAI
     // key does not unlock it, and this must never consume the Grok chat allowance.
     let tier = GrokAccessRules.tier(
