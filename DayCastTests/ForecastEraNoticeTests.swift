@@ -26,7 +26,7 @@ final class ForecastEraNoticeTests: XCTestCase {
     XCTAssertEqual(ForecastEraNotice.cutoverUTC, utc("2026-11-03T12:00:00Z"))
     XCTAssertEqual(ForecastEraNotice.windowStartUTC, utc("2026-10-07T12:00:00Z"))
     XCTAssertEqual(ForecastEraNotice.windowEndUTC, utc("2026-11-17T12:00:00Z"))
-    XCTAssertEqual(ForecastEraNotice.fallback.status, .slipped)
+    XCTAssertEqual(ForecastEraNotice.fallback.status, .done)
   }
 
   func testHiddenBeforeWindow() {
@@ -98,7 +98,7 @@ final class ForecastEraNoticeTests: XCTestCase {
     let joined = ForecastEraNotice.Copy.visibleStrings.joined(separator: " ")
     XCTAssertEqual(
       ForecastEraNotice.Copy.banner(for: ForecastEraNotice.fallback, locale: Locale(identifier: "en_US")),
-      "Upstream NWS model change moved to Nov 3, 2026, 6 AM CT")
+      "Upstream NWS models changed Nov 3, 2026, 6 AM CT")
     XCTAssertEqual(ForecastEraNotice.Copy.cardTitle, "What this means")
     XCTAssertTrue(ForecastEraNotice.Copy.opener.contains("RRFS"))
     XCTAssertTrue(ForecastEraNotice.Copy.opener.contains("REFS"))
@@ -308,8 +308,10 @@ final class ForecastEraNoticeTests: XCTestCase {
 
   func testSlippedOpenerDoesNotInventAReasonForTheSlip() {
     // SCN 26-48 AAE gives no Critical Weather Day reason for the Oct 14 → Nov 3 move.
+    var slipped = ForecastEraNotice.fallback
+    slipped.status = .slipped
     let opener = ForecastEraNotice.Copy.opener(
-      for: ForecastEraNotice.fallback,
+      for: slipped,
       locale: Locale(identifier: "en_US")
     )
     XCTAssertEqual(
@@ -358,7 +360,7 @@ final class ForecastEraNoticeTests: XCTestCase {
       "Upstream NWS models change Oct 14, 2026, 7 AM CT")
     XCTAssertEqual(
       ForecastEraNotice.Copy.banner(for: ForecastEraNotice.fallback, locale: en),
-      "Upstream NWS model change moved to Nov 3, 2026, 6 AM CT")
+      "Upstream NWS models changed Nov 3, 2026, 6 AM CT")
     XCTAssertEqual(
       ForecastEraNotice.Copy.banner(for: slipped, locale: en),
       "Upstream NWS model change moved to Oct 15, 2026, 7 AM CT")

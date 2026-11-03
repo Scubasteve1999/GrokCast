@@ -56,8 +56,8 @@ enum ForecastEraNotice {
     cutoverUTC: cutoverUTC,
     windowStartUTC: windowStartUTC,
     windowEndUTC: windowEndUTC,
-    status: .slipped,
-    updatedAt: utc("2026-10-08T00:00:00Z")
+    status: .done,
+    updatedAt: utc("2026-11-03T16:55:00Z")
   )
 
   static func effective(defaults: UserDefaults = store) -> EraNoticeConfig {
