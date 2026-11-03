@@ -121,6 +121,10 @@ struct AirQualityHourly: Decodable {
   let birch_pollen: [Double?]?
   let grass_pollen: [Double?]?
   let ragweed_pollen: [Double?]?
+  // US AQI sub-indices per pollutant; the largest one sets the headline AQI.
+  var us_aqi_pm2_5: [Int?]? = nil
+  var us_aqi_pm10: [Int?]? = nil
+  var us_aqi_ozone: [Int?]? = nil
 }
 
 // Our clean app-facing model (decoupled)
@@ -165,6 +169,8 @@ struct DayCastWeather: Equatable, Codable {
   var cloudCoverPercent: Int? = nil
   var pm10: Double? = nil
   var pollen: PollenConditions? = nil
+  /// Pollutant driving the US AQI right now ("PM2.5", "PM10", "Ozone"). Nil when unknown.
+  var aqiMainPollutant: String? = nil
 
   /// Current-hour UV from Open-Meteo hourly. Nil on NWS fallback / missing arrays.
   var currentUVIndex: Double? { hourly.first?.uvIndex }

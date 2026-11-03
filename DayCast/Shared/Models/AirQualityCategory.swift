@@ -59,3 +59,26 @@ enum AirQualityCategory: Equatable, Sendable {
     }
   }
 }
+
+extension AirQualityCategory {
+  /// Short plain advice for the Today card. One line, no fearbait.
+  var shortAdvice: String {
+    switch self {
+    case .good: "Good day to be outside."
+    case .moderate: "Fine for most. Sensitive people: take it easier outside."
+    case .unhealthySensitive: "Sensitive groups: limit long or hard outdoor activity."
+    case .unhealthy: "Cut back on outdoor exertion today."
+    case .veryUnhealthy: "Avoid outdoor exertion. Keep time outside short."
+    case .hazardous: "Stay indoors and follow local guidance."
+    }
+  }
+}
+
+/// Which pollutant sets the US AQI. The headline AQI is the max sub-index.
+enum AirQualityPollutant {
+  static func main(pm25: Int?, pm10: Int?, ozone: Int?) -> String? {
+    let candidates: [(String, Int)] = [("PM2.5", pm25), ("Ozone", ozone), ("PM10", pm10)]
+      .compactMap { name, value in value.map { (name, $0) } }
+    return candidates.max(by: { $0.1 < $1.1 })?.0
+  }
+}

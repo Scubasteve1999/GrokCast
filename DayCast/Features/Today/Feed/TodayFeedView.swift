@@ -371,6 +371,18 @@ struct TodayFeedView: View {
       }
     case .daily:
       DailyFeedCard(weather: weather, plated: plated)
+    case .airQuality:
+      if let aqi = weather.airQualityIndex {
+        AirQualityTodayCard(
+          aqi: aqi,
+          mainPollutant: weather.aqiMainPollutant,
+          pollen: weather.pollen,
+          plated: plated
+        ) {
+          Analytics.track(.feedCardTap, parameters: ["card": "airQualityCard"])
+          showAirQualityDetail = true
+        }
+      }
     case .health:
       HealthFeedCard(
         weather: weather,

@@ -6,6 +6,7 @@ enum FeedItem: String, CaseIterable, Identifiable, Sendable {
   case alerts
   case hourly
   case health
+  case airQuality
   case yourNews
   case radar
   case daily
@@ -22,6 +23,7 @@ enum FeedItem: String, CaseIterable, Identifiable, Sendable {
     .hourly,
     .radar,
     .yourNews,
+    .airQuality,
     .health,
     .daily,
     .nearby,

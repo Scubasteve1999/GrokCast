@@ -81,6 +81,8 @@ enum FeedAssembler {
       return snapshot.hasWeather && snapshot.hasHourly
     case .health:
       return snapshot.hasWeather && snapshot.showHealth
+    case .airQuality:
+      return snapshot.hasWeather && snapshot.hasAirQuality
     case .yourNews:
       return snapshot.hasLocalBriefing || snapshot.isLocalBriefingPending
     case .radar:

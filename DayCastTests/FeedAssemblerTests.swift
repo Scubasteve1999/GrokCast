@@ -585,3 +585,60 @@ final class TodaySummaryLineTests: XCTestCase {
     XCTAssertNil(line())
   }
 }
+
+final class AirQualityTodayCardTests: XCTestCase {
+  func testEPACategoryBoundaries() {
+    let cases: [(Int, AirQualityCategory)] = [
+      (0, .good), (50, .good), (51, .moderate), (100, .moderate), (101, .unhealthySensitive),
+      (150, .unhealthySensitive), (151, .unhealthy), (200, .unhealthy), (201, .veryUnhealthy),
+      (300, .veryUnhealthy), (301, .hazardous), (500, .hazardous),
+    ]
+    for (aqi, expected) in cases {
+      XCTAssertEqual(AirQualityCategory(usAQI: aqi), expected, "AQI \(aqi)")
+    }
+    XCTAssertEqual(AirQualityCategory(usAQI: 34).shortAdvice, "Good day to be outside.")
+  }
+
+  func testMainPollutantIsLargestSubIndex() {
+    XCTAssertEqual(AirQualityPollutant.main(pm25: 34, pm10: 12, ozone: 30), "PM2.5")
+    XCTAssertEqual(AirQualityPollutant.main(pm25: 20, pm10: nil, ozone: 61), "Ozone")
+    XCTAssertNil(AirQualityPollutant.main(pm25: nil, pm10: nil, ozone: nil))
+  }
+
+  /// Shape of a real Open-Meteo reply for Olive Branch, MS (US pollen is null).
+  func testParsesUSReplyWithNullPollen() throws {
+    let json = """
+      {"timezone":"America/Chicago","hourly":{"time":["2026-11-03T11:00"],
+      "pm10":[6.1],"pm2_5":[4.4],"us_aqi":[34],"us_aqi_pm2_5":[34],"us_aqi_pm10":[6],
+      "us_aqi_ozone":[30],"uv_index":[3.1],"alder_pollen":[null],"birch_pollen":[null],
+      "grass_pollen":[null],"ragweed_pollen":[null]}}
+      """
+    let reply = try JSONDecoder().decode(AirQualityResponse.self, from: Data(json.utf8))
+    let hourly = try XCTUnwrap(reply.hourly)
+    XCTAssertEqual(hourly.us_aqi?.first ?? nil, 34)
+    XCTAssertEqual(
+      AirQualityPollutant.main(
+        pm25: hourly.us_aqi_pm2_5?.first ?? nil, pm10: hourly.us_aqi_pm10?.first ?? nil,
+        ozone: hourly.us_aqi_ozone?.first ?? nil),
+      "PM2.5")
+    let pollen = PollenConditions.from(
+      grass: hourly.grass_pollen?.first ?? nil, birch: hourly.birch_pollen?.first ?? nil,
+      alder: hourly.alder_pollen?.first ?? nil, ragweed: hourly.ragweed_pollen?.first ?? nil)
+    XCTAssertEqual(AirQualityCardCopy.pollenLine(pollen), AirQualityCardCopy.pollenUnavailable)
+  }
+
+  func testOlderReplyWithoutSubIndicesStillDecodes() throws {
+    let json = #"{"hourly":{"time":["2026-11-03T11:00"],"us_aqi":[72]}}"#
+    let reply = try JSONDecoder().decode(AirQualityResponse.self, from: Data(json.utf8))
+    XCTAssertNil(reply.hourly?.us_aqi_ozone)
+  }
+
+  func testCardHiddenWithoutAQIAndShownWithIt() {
+    var snapshot = FeedSnapshot(
+      hasWeather: true, alertCount: 0, hasHourly: true, hasDaily: true,
+      hasPrecipContent: false, showFireCard: false)
+    XCTAssertFalse(FeedAssembler.items(from: snapshot).contains(.airQuality))
+    snapshot.hasAirQuality = true
+    XCTAssertTrue(FeedAssembler.items(from: snapshot).contains(.airQuality))
+  }
+}

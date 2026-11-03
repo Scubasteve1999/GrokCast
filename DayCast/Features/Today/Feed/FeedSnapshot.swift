@@ -20,6 +20,8 @@ struct FeedSnapshot: Equatable, Sendable {
   var isLocalBriefingPending: Bool = false
   /// Warning/watch that belongs on radar. Heat and air-quality advisories stay false.
   var hasRadarRelevantAlert: Bool = false
+  /// Open-Meteo returned a current US AQI. Free tier; hides when missing.
+  var hasAirQuality: Bool = false
 
   /// Live official NWS point alerts only. Outlook / MD never keep this slot.
   var showAlertsSlot: Bool { alertCount > 0 }

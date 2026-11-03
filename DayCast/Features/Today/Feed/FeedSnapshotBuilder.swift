@@ -28,7 +28,8 @@ enum FeedSnapshotBuilder {
       isNowWet: NowHeroReconcile.isNowWet(
         conditionCode: weather.conditionCode, summary: summary),
       hasLocalBriefing: hasLocalBriefing,
-      hasRadarRelevantAlert: alerts.contains(where: \.isRadarRelevant)
+      hasRadarRelevantAlert: alerts.contains(where: \.isRadarRelevant),
+      hasAirQuality: weather.airQualityIndex != nil
     )
   }
 }

@@ -191,7 +191,7 @@ final class OpenMeteoService {
       URLQueryItem(
         name: "hourly",
         value:
-          "pm10,pm2_5,us_aqi,uv_index,alder_pollen,birch_pollen,grass_pollen,ragweed_pollen"),
+          "pm10,pm2_5,us_aqi,us_aqi_pm2_5,us_aqi_pm10,us_aqi_ozone,uv_index,alder_pollen,birch_pollen,grass_pollen,ragweed_pollen"),
       URLQueryItem(name: "timezone", value: "auto"),
     ]
 
@@ -356,6 +356,7 @@ enum OpenMeteoWeatherMapper {
     var pm25: Double? = nil
     var pm10: Double? = nil
     var pollen: String? = nil
+    var aqiMainPollutant: String? = nil
     var pollenConditions: PollenConditions? = nil
 
     if let aq = airQuality?.hourly, !aq.time.isEmpty {
@@ -376,6 +377,11 @@ enum OpenMeteoWeatherMapper {
         aqi = openMeteoValue(aq.us_aqi, at: idx)
         pm25 = openMeteoValue(aq.pm2_5, at: idx)
         pm10 = openMeteoValue(aq.pm10, at: idx)
+        aqiMainPollutant = AirQualityPollutant.main(
+          pm25: openMeteoValue(aq.us_aqi_pm2_5, at: idx),
+          pm10: openMeteoValue(aq.us_aqi_pm10, at: idx),
+          ozone: openMeteoValue(aq.us_aqi_ozone, at: idx)
+        )
         pollenConditions = PollenConditions.from(
           grass: openMeteoValue(aq.grass_pollen, at: idx),
           birch: openMeteoValue(aq.birch_pollen, at: idx),
@@ -437,7 +443,8 @@ enum OpenMeteoWeatherMapper {
       pressureHPa: currentPressure,
       cloudCoverPercent: currentCloudCover,
       pm10: pm10,
-      pollen: pollenConditions
+      pollen: pollenConditions,
+      aqiMainPollutant: aqiMainPollutant
     )
   }
 }
