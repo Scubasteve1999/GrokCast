@@ -9,8 +9,8 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "1.0.17"
-    CURRENT_PROJECT_VERSION: "175"
+    MARKETING_VERSION: "1.0.18"
+    CURRENT_PROJECT_VERSION: "176"
 
 configs:
   Debug: debug
