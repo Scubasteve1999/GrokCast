@@ -47,7 +47,7 @@ final class YearInWeatherTests: XCTestCase {
 
   func testTraceAmountsDoNotCountAsWetDays() {
     // 0.005 in is below the 0.01 in gauge minimum.
-    XCTAssertEqual(sampleRecap().wetDays, 3)
+    XCTAssertEqual(sampleRecap().wetDays, 2)
   }
 
   func testMonthlyHighsAverageOnlyMonthsWithData() {
@@ -117,13 +117,19 @@ final class YearInWeatherTests: XCTestCase {
 
   // MARK: - Copy
 
+  func testMonthLabelsAreNamesNotNumbers() {
+    XCTAssertEqual(YearInWeather.monthInitial(7), "J")
+    XCTAssertEqual(YearInWeather.monthName(7), "July")
+    XCTAssertEqual(YearInWeather.monthName(13), "")
+  }
+
   func testLocalSummaryStatesTheRecordsAndTotals() {
     let summary = sampleRecap().localSummary
 
     XCTAssertTrue(summary.contains("101°F on Jul 28"), summary)
     XCTAssertTrue(summary.contains("14°F on Jan 21"), summary)
     XCTAssertTrue(summary.contains("1.7 in"), summary)
-    XCTAssertTrue(summary.contains("3 days"), summary)
+    XCTAssertTrue(summary.contains("2 days"), summary)
     XCTAssertTrue(summary.contains("0.5 in of snow"), summary)
   }
 

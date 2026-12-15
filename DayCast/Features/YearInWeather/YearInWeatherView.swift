@@ -107,7 +107,8 @@ struct YearInWeatherView: View {
     } label: {
       Image(systemName: "mappin.and.ellipse")
         .font(DesignTokens.Typography.symbol(16))
-        .frame(minWidth: DesignTokens.Layout.minHitTarget, minHeight: DesignTokens.Layout.minHitTarget)
+        .frame(
+          minWidth: DesignTokens.Layout.minHitTarget, minHeight: DesignTokens.Layout.minHitTarget)
     }
     .accessibilityLabel("Choose city")
   }
@@ -220,7 +221,8 @@ struct YearInWeatherView: View {
             Text(recap.unit.formatShort(month.averageHigh))
               .font(DesignTokens.Typography.micro())
               .foregroundStyle(
-                isPeak ? DesignTokens.Palette.textPrimary : DesignTokens.Palette.textTertiary)
+                isPeak ? DesignTokens.Palette.textPrimary : DesignTokens.Palette.textTertiary
+              )
               .monospacedDigit()
               .lineLimit(1)
               .minimumScaleFactor(0.6)
@@ -326,7 +328,8 @@ struct YearInWeatherView: View {
       let friendly = OpenMeteoService.userFriendlyMessage(for: error)
       errorMessage =
         (error as? YearInWeatherService.FetchError)?.errorDescription
-        ?? (friendly.isEmpty ? "Couldn't load this year's weather. Try again in a moment." : friendly)
+        ?? (friendly.isEmpty
+          ? "Couldn't load this year's weather. Try again in a moment." : friendly)
     }
   }
 
@@ -338,7 +341,8 @@ struct YearInWeatherView: View {
       let text = try await GrokAPIService.complete(
         messages: [
           GrokAPIMessage(
-            role: "system", content: GrokPrompts.yearInWeatherSystemPrompt(facts: recap.promptFacts)),
+            role: "system", content: GrokPrompts.yearInWeatherSystemPrompt(facts: recap.promptFacts)
+          ),
           GrokAPIMessage(role: "user", content: GrokPrompts.yearInWeatherUserMessage),
         ],
         feature: .chat,

@@ -198,13 +198,21 @@ extension YearInWeather {
   /// "Jan 1 – Dec 13".
   var rangeLabel: String { "\(dayLabel(firstDay)) – \(dayLabel(lastDay))" }
 
+  /// `Calendar(identifier:)` has no locale, so its month symbols come back as
+  /// placeholders ("M07", "7") until one is set.
+  private static let monthSymbolCalendar: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.locale = Locale(identifier: "en_US")
+    return calendar
+  }()
+
   static func monthInitial(_ month: Int) -> String {
-    let symbols = Calendar(identifier: .gregorian).veryShortMonthSymbols
+    let symbols = monthSymbolCalendar.veryShortMonthSymbols
     return symbols.indices.contains(month - 1) ? symbols[month - 1] : ""
   }
 
   static func monthName(_ month: Int) -> String {
-    let symbols = Calendar(identifier: .gregorian).monthSymbols
+    let symbols = monthSymbolCalendar.monthSymbols
     return symbols.indices.contains(month - 1) ? symbols[month - 1] : ""
   }
 
@@ -238,7 +246,8 @@ extension YearInWeather {
       "Total snowfall: \(formatSnowfall(totalSnowfall))",
     ]
     if let wettest {
-      lines.append("Wettest day: \(formatPrecipitation(wettest.value)) on \(dayLabel(wettest.date))")
+      lines.append(
+        "Wettest day: \(formatPrecipitation(wettest.value)) on \(dayLabel(wettest.date))")
     }
     if let windiest {
       lines.append(
