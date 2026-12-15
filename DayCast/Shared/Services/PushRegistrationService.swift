@@ -23,6 +23,8 @@ final class PushRegistrationService {
   private let fingerprintKey = "daycast_push_registration_fingerprint"
 
   private var pendingSync: Task<Void, Never>?
+  private var inFlightSync: Task<Void, Never>?
+  private var needsResync = false
 
   /// Coalescing window. Toggling several settings in a row should produce one POST,
   /// not one per switch.
@@ -50,15 +52,42 @@ final class PushRegistrationService {
     pendingSync?.cancel()
     pendingSync = Task { [weak self] in
       try? await Task.sleep(nanoseconds: Self.debounceNanoseconds)
-      guard !Task.isCancelled else { return }
-      await self?.sync()
+      guard !Task.isCancelled, let self else { return }
+      self.pendingSync = nil
+      await self.sync()
     }
   }
 
   /// Immediate sync. Used when the APNs token itself arrives — there is nothing to
   /// coalesce with at that point and the token is what the worker is waiting for.
+  ///
+  /// Serialized so an in-flight `unregister` (e.g. fired while the permission prompt
+  /// was up) always finishes before a subsequent `register` is sent.
   func sync() async {
     guard Self.isConfigured else { return }
+
+    pendingSync?.cancel()
+    pendingSync = nil
+
+    if let inFlightSync {
+      needsResync = true
+      await inFlightSync.value
+      return
+    }
+
+    let task = Task { [weak self] in
+      guard let self else { return }
+      repeat {
+        self.needsResync = false
+        await self.performSync()
+      } while self.needsResync
+      self.inFlightSync = nil
+    }
+    inFlightSync = task
+    await task.value
+  }
+
+  private func performSync() async {
     guard let token = PushNotificationService.shared.persistedAPNsToken else { return }
 
     let store = WeatherStore.shared
@@ -66,6 +95,7 @@ final class PushRegistrationService {
     // No permission means no deliverable push. Tear the registration down rather
     // than leaving the worker polling NWS for a device that cannot show anything.
     let settings = await UNUserNotificationCenter.current().notificationSettings()
+    guard !needsResync else { return }
     let authorized =
       settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
     guard authorized else {
