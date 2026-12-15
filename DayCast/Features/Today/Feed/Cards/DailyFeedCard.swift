@@ -6,8 +6,15 @@ struct DailyFeedCard: View {
   var plated: Bool = true
   @State private var selectedID: Date?
 
+  private var restOfToday: DailyForecast? {
+    weather.daily.first.flatMap {
+      DailyOutlook.restOfToday($0, hourly: weather.hourly, calendar: weather.locationCalendar)
+    }
+  }
+
   private var days: [DailyForecast] {
-    Array(weather.daily.prefix(7))
+    let rest = restOfToday
+    return weather.daily.prefix(7).map { $0.id == rest?.id ? rest ?? $0 : $0 }
   }
 
   private var periodLow: Double? { days.map(\.low).min() }
@@ -53,7 +60,8 @@ struct DailyFeedCard: View {
             day: selected,
             unit: store.temperatureUnit,
             calendar: weather.locationCalendar,
-            timeZone: weather.locationTimeZone
+            timeZone: weather.locationTimeZone,
+            isRestOfToday: selected.id == restOfToday?.id
           )
         )
         .font(DesignTokens.Typography.body())

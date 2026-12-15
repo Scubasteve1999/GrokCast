@@ -327,6 +327,7 @@ enum OpenMeteoWeatherMapper {
         let apiPrecip = openMeteoValue(d.precipitation_probability_max, at: i) ?? 0
         let precipChance = OpenMeteoDailyDerivation.derivedPrecipChance(
           dailyAPI: apiPrecip, slices: slices)
+        let hourlyPrecipMax = OpenMeteoDailyDerivation.derivedHourlyPrecipMax(slices: slices)
         let apiCode = openMeteoValue(d.weather_code, at: i) ?? 0
         let weatherCode = OpenMeteoDailyDerivation.derivedWeatherCode(
           dailyAPI: apiCode, precipChance: precipChance, slices: slices)
@@ -346,7 +347,8 @@ enum OpenMeteoWeatherMapper {
             showersSum: openMeteoValue(d.showers_sum, at: i),
             snowfallSum: openMeteoValue(d.snowfall_sum, at: i),
             sunrise: sunriseDate,
-            sunset: sunsetDate
+            sunset: sunsetDate,
+            hourlyPrecipMax: hourlyPrecipMax
           ))
       }
     }

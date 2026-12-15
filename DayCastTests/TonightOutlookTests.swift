@@ -101,6 +101,16 @@ final class TonightOutlookTests: XCTestCase {
     )
   }
 
+  func testOvercastNowSaysClearingNotClearTonight() {
+    let result = TonightOutlook.make(
+      weather: oliveBranchWeather(conditionCode: 3, conditionText: "Overcast"),
+      briefingItems: [],
+      unit: .fahrenheit,
+      now: oliveBranchEvening
+    )
+    XCTAssertEqual(result.plateSentence, "Clearing tonight, cooling to 73°.")
+  }
+
   func testDoesNotInventTornadoesFromASurveyOrClearHours() {
     let result = TonightOutlook.make(
       weather: oliveBranchWeather(),
@@ -333,7 +343,11 @@ final class TonightOutlookTests: XCTestCase {
     )
   }
 
-  private func oliveBranchWeather(hourly: [HourlyForecast]? = nil) -> DayCastWeather {
+  private func oliveBranchWeather(
+    hourly: [HourlyForecast]? = nil,
+    conditionCode: Int = 0,
+    conditionText: String = "Clear"
+  ) -> DayCastWeather {
     let sunset = calendar.date(
       from: DateComponents(year: 2026, month: 8, day: 24, hour: 19, minute: 45))!
     let sunrise = calendar.date(
@@ -344,8 +358,8 @@ final class TonightOutlookTests: XCTestCase {
         name: "Olive Branch, MS", latitude: 34.9618, longitude: -89.8295),
       currentTemp: 85,
       feelsLike: 89,
-      conditionCode: 0,
-      conditionText: "Clear",
+      conditionCode: conditionCode,
+      conditionText: conditionText,
       humidity: 55,
       windSpeed: 5,
       uvIndex: 0,
