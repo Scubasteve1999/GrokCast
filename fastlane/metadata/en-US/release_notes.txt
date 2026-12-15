@@ -1,7 +1,3 @@
-A one-line summary now sits at the top of Today: when rain is likely, how sure the models are, or an active NWS warning.
+Radar opens faster. Today and the Radar tab share one radar-index download instead of fetching it twice.
 
-One rain time per screen. When the models disagree, Today says "timing not locked" instead of showing two different windows.
-
-New free Air Quality card on Today: the US AQI, what it means, the main pollutant, and one line of plain advice.
-
-Fixed a rare crash when saved Sky Check history couldn't load.
+Switching back to Radar within a few seconds reuses that index. A failed download is not cached, so the next try still goes to the network.

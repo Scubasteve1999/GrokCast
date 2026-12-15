@@ -43,7 +43,17 @@ final class RainViewerRadarService {
     )
   }
 
+  /// Live and nowcast both come from one metadata document. Today and the Radar
+  /// tab ask for them separately, often at the same time. Share one in-flight
+  /// fetch, and reuse a successful payload for a short window so a tab switch
+  /// does not download `weather-maps.json` again. Failures are not cached.
   private static func loadPayload() async -> RainViewerRadarPayload {
+    await RainViewerMetadataCoalescer.shared.payload {
+      await fetchPayload()
+    }
+  }
+
+  private static func fetchPayload() async -> RainViewerRadarPayload {
     for urlString in metadataURLs {
       guard let url = URL(string: urlString) else { continue }
       do {
@@ -151,5 +161,39 @@ final class RainViewerRadarService {
       group.cancelAll()
       return result
     }
+  }
+}
+
+/// One metadata fetch at a time, plus a short reuse window for a successful payload.
+private actor RainViewerMetadataCoalescer {
+  static let shared = RainViewerMetadataCoalescer()
+
+  private var cached: (payload: RainViewerRadarPayload, fetchedAt: Date)?
+  private var inFlight: Task<RainViewerRadarPayload, Never>?
+  /// Radar frames turn over every few minutes. This only skips a repeat of the index.
+  private let ttl: TimeInterval = 30
+
+  func payload(
+    fetch: @Sendable @escaping () async -> RainViewerRadarPayload
+  ) async -> RainViewerRadarPayload {
+    let now = Date()
+    if let cached, now.timeIntervalSince(cached.fetchedAt) < ttl, Self.isUsable(cached.payload) {
+      return cached.payload
+    }
+    if let inFlight {
+      return await inFlight.value
+    }
+    let task = Task { await fetch() }
+    inFlight = task
+    let payload = await task.value
+    inFlight = nil
+    if Self.isUsable(payload) {
+      cached = (payload, Date())
+    }
+    return payload
+  }
+
+  private static func isUsable(_ payload: RainViewerRadarPayload) -> Bool {
+    !payload.pastFrames.isEmpty || !payload.nowcastFrames.isEmpty
   }
 }
