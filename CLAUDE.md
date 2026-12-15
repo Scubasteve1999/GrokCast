@@ -4,19 +4,11 @@ Native SwiftUI iOS weather app (iOS 18+): Open-Meteo primary + NWS hybrid (US al
 
 Deeper background: `AGENTS.md` (full project rules — source of truth), `DesignSystem.md` (color/typography/spacing tokens — follow it for all UI work), `.grok/skills/daycast/SKILL.md` (detailed feature history), `docs/Agent-Handoff-Claude-Cursor.md` (Claude Code ↔ Cursor handoff).
 
-**Always work from the app repo root**:
+**Always work from this repo's root**, wherever it is cloned (the folder may be named `DayCast` or `GrokCast`).
+On the Mac, avoid `~/Documents/GrokCast`: it is an iCloud-synced mirror of the same repo, and git and
+xcodebuild operations there can hang indefinitely.
 
-```bash
-cd ~/Projects/GrokCast
-# ~/Documents/GrokCast is an iCloud-synced mirror of the same repo — avoid it,
-# git and xcodebuild operations there can hang indefinitely.
-```
-
-| Path | What it is |
-|------|------------|
-| `~/Projects/GrokCast` | **iOS app** (this repo; Xcode project/scheme/App Store name are DayCast) |
-| `~/Projects/GrokCast/docs/*.html` | Marketing/support site (privacy, terms, support) — static HTML inside this repo, not a separate one |
-| `~/Documents/GrokCast` | iCloud-synced mirror — do not work from here |
+`docs/*.html` is the marketing/support site: static HTML inside this repo, not a separate one.
 
 ## Commands
 
@@ -57,7 +49,6 @@ Archive/TestFlight and project-regeneration commands: see `AGENTS.md`.
 7. Prefer plain `URLSession` + async/await; no new networking libraries.
 8. `Identifiable` in Codable forecast models must use **stable Date-based IDs** (`var id: Date { time }`), never `UUID()`.
 9. Widgets read App Group snapshots only — **never call weather/AI APIs from the widget extension**.
-10. Build/archive from the **Documents** tree when `xcodebuild` hangs on Desktop/iCloud-synced paths.
 
 ## Architecture
 
