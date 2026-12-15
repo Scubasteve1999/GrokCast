@@ -13,6 +13,7 @@ struct YearInWeatherView: View {
   @State private var grokSummaries: [String: String] = [:]
   @State private var errors: [String: String] = [:]
   @State private var loadingKey: String?
+  @State private var loadingID: UUID?
   @State private var writingKeys: Set<String> = []
   @State private var failedSummaryKeys: Set<String> = []
 
@@ -326,16 +327,25 @@ struct YearInWeatherView: View {
     guard let location = selectedLocation else { return }
     let key = Self.cacheKey(location)
     guard recaps[key] == nil else { return }
+    let requestID = UUID()
     loadingKey = key
+    loadingID = requestID
     errors[key] = nil
-    // A cancelled load for the previous city must not clear the next city's spinner.
-    defer { if loadingKey == key { loadingKey = nil } }
+    // A cancelled load for the previous city (or an earlier load of the same city)
+    // must not clear the current spinner.
+    defer {
+      if loadingID == requestID {
+        loadingKey = nil
+        loadingID = nil
+      }
+    }
     do {
       recaps[key] = try await YearInWeatherService.fetch(
         for: location, year: year, unit: store.temperatureUnit)
     } catch {
       // Switching cities cancels the old fetch; that is not an error to show.
-      if Task.isCancelled { return }
+      if Task.isCancelled || OpenMeteoService.isNonUserFacing(error) { return }
+      guard loadingID == requestID else { return }
       let friendly = OpenMeteoService.userFriendlyMessage(for: error)
       errors[key] =
         (error as? YearInWeatherService.FetchError)?.errorDescription
