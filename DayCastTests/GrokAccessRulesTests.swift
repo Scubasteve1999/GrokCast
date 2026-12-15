@@ -228,9 +228,9 @@ final class GrokAccessRulesTests: XCTestCase {
     let bundle = Bundle.main
     XCTAssertEqual(
       bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-      "1.0.18")
+      "1.0.19")
     XCTAssertEqual(
       bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
-      "176")
+      "177")
   }
 }
