@@ -3,6 +3,9 @@ export class RequestPolicyError extends Error {
 }
 const MAX_BODY = 4 * 1024 * 1024;
 const MAX_TEXT = 32000;
+// Old names stay allowed: shipped app versions (1.0.19 and earlier) still send them.
+const CHAT_MODELS = ['grok-4.3', 'grok-3-mini'];
+const IMAGE_MODELS = ['grok-imagine-image-2.0', 'grok-imagine-image-quality'];
 function reject(message) { throw new RequestPolicyError(message); }
 function object(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
 function keys(value, allowed) {
@@ -38,14 +41,16 @@ export async function validatedBody(request, bucket) {
   catch { reject('Invalid JSON.'); }
   if (bucket === 'image') {
     keys(body, ['model', 'prompt', 'n', 'response_format']);
-    if (body.model !== 'grok-imagine-image-quality') reject('Unsupported image model.');
+    if (!IMAGE_MODELS.includes(body.model)) reject('Unsupported image model.');
     if (typeof body.prompt !== 'string' || !body.prompt.trim() || body.prompt.length > 8000) reject('Invalid image prompt.');
     if (body.n !== undefined && body.n !== 1) reject('Only one image is allowed per request.');
     if (body.response_format !== undefined && body.response_format !== 'url') reject('Unsupported image response format.');
     return JSON.stringify({ ...body, n: 1, response_format: 'url' });
   }
-  keys(body, ['model', 'messages', 'max_tokens', 'temperature', 'stream']);
-  if (!['grok-3-mini', 'grok-4.3'].includes(body.model)) reject('Unsupported chat model.');
+  keys(body, ['model', 'messages', 'max_tokens', 'temperature', 'stream', 'reasoning_effort']);
+  if (!CHAT_MODELS.includes(body.model)) reject('Unsupported chat model.');
+  // Only "off" is allowed; higher efforts would bill extra reasoning tokens.
+  if (body.reasoning_effort !== undefined && (body.model !== 'grok-4.3' || body.reasoning_effort !== 'none')) reject('Unsupported reasoning effort.');
   if (body.max_tokens !== undefined && (!Number.isInteger(body.max_tokens) || body.max_tokens < 1 || body.max_tokens > 4096)) reject('max_tokens must be between 1 and 4096.');
   if (body.temperature !== undefined && (typeof body.temperature !== 'number' || body.temperature < 0 || body.temperature > 2)) reject('Invalid temperature.');
   if (body.stream !== undefined && typeof body.stream !== 'boolean') reject('Invalid stream flag.');
