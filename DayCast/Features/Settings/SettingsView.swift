@@ -231,7 +231,12 @@ struct SettingsView: View {
         icon: "exclamationmark.triangle.fill",
         isOn: Binding(
           get: { store.alertNotificationsEnabled },
-          set: { store.alertNotificationsEnabled = $0 }
+          set: { enabled in
+            store.alertNotificationsEnabled = enabled
+            if enabled {
+              Task { await store.requestAlertNotificationPermissionIfNeeded() }
+            }
+          }
         )
       )
       if store.alertNotificationsEnabled {
@@ -727,6 +732,24 @@ struct SettingsView: View {
       }
     }
     .padding(.vertical, 4)
+    if status == .notDetermined {
+      Button {
+        Haptic.impact(.light)
+        Task { await store.requestAlertNotificationPermissionIfNeeded() }
+      } label: {
+        Text("Allow notifications")
+          .font(DesignTokens.Typography.subsection())
+          .foregroundStyle(DesignTokens.Palette.accent)
+          .frame(maxWidth: .infinity, minHeight: DesignTokens.Layout.minHitTarget)
+          .background(
+            DesignTokens.Palette.cardElevated,
+            in: RoundedRectangle(cornerRadius: DesignTokens.Radius.small, style: .continuous)
+          )
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("settings.allowNotifications")
+    }
   }
 
   private func notificationStatusIcon(for status: UNAuthorizationStatus) -> String {
@@ -751,7 +774,7 @@ struct SettingsView: View {
     switch status {
     case .authorized, .provisional, .ephemeral: "Notifications enabled"
     case .denied: "Notifications disabled in Settings"
-    case .notDetermined: "Permission not requested yet"
+    case .notDetermined: "Notifications aren't allowed yet"
     @unknown default: "Notification status unknown"
     }
   }
@@ -763,7 +786,7 @@ struct SettingsView: View {
     case .denied:
       "Enable notifications in iOS Settings to receive severe weather alerts."
     case .notDetermined:
-      "DayCast will ask for permission when you enable alerts."
+      "Allow them to receive severe weather alerts."
     @unknown default:
       ""
     }

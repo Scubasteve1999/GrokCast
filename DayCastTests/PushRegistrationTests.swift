@@ -54,6 +54,37 @@ final class PushRegistrationTests: XCTestCase {
     await PushRegistrationService.shared.unregister()
   }
 
+  func testCancelledSyncStillFinishesBeforeTheNextOneStarts() async {
+    // The worker keeps the last request it receives. An unregister from before
+    // permission was granted must not land after the register that follows it.
+    let queue = SerialOperationQueue()
+    var events: [String] = []
+    let (gate, openGate) = AsyncStream.makeStream(of: Void.self)
+    let unregisterStarted = expectation(description: "unregister started")
+
+    let first = Task {
+      await queue.run {
+        events.append("unregister started")
+        unregisterStarted.fulfill()
+        // Own task, so only opening the gate can end the wait.
+        await Task { for await _ in gate { break } }.value
+        events.append("unregister finished")
+      }
+    }
+    await fulfillment(of: [unregisterStarted], timeout: 5)
+    first.cancel()
+
+    let second = Task { await queue.run { events.append("register") } }
+    // Give an unserialized register every chance to overtake.
+    try? await Task.sleep(nanoseconds: 100_000_000)
+    XCTAssertEqual(events, ["unregister started"])
+
+    openGate.yield()
+    await first.value
+    await second.value
+    XCTAssertEqual(events, ["unregister started", "unregister finished", "register"])
+  }
+
   func testMorningBriefHourStaysInTheRangeTheWorkerExpects() {
     let store = WeatherStore.shared
     let original = store.morningBriefHour
