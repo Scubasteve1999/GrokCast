@@ -466,7 +466,16 @@ private struct ForecastDailySection: View {
   var onSelect: (DailyForecast) -> Void
   @State private var selectedID: Date?
 
-  private var days: [DailyForecast] { weather.daily }
+  private var restOfToday: DailyForecast? {
+    weather.daily.first.flatMap {
+      DailyOutlook.restOfToday($0, hourly: weather.hourly, calendar: weather.locationCalendar)
+    }
+  }
+
+  private var days: [DailyForecast] {
+    let rest = restOfToday
+    return weather.daily.map { $0.id == rest?.id ? rest ?? $0 : $0 }
+  }
   private var periodLow: Double? { days.map(\.low).min() }
   private var periodHigh: Double? { days.map(\.high).max() }
   private var selected: DailyForecast? {
@@ -493,14 +502,16 @@ private struct ForecastDailySection: View {
       if let selected {
         Button {
           Haptic.selection()
-          onSelect(selected)
+          // The detail sheet describes the whole day, so hand it the full-day forecast.
+          onSelect(weather.daily.first { $0.id == selected.id } ?? selected)
         } label: {
           Text(
             DailyOutlook.sentence(
               day: selected,
               unit: store.temperatureUnit,
               calendar: weather.locationCalendar,
-              timeZone: weather.locationTimeZone
+              timeZone: weather.locationTimeZone,
+              isRestOfToday: selected.id == restOfToday?.id
             )
           )
           .font(DesignTokens.Typography.body())

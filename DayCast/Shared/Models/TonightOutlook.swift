@@ -287,6 +287,10 @@ enum TonightOutlook {
     let cloudy = codes.filter { $0 == 2 || $0 == 3 }
     let foggy = codes.filter { $0 == 45 || $0 == 48 }
     if !hours.isEmpty, clearish.count * 2 >= hours.count {
+      // The hero above says what the sky is now, so "Clear" under "Overcast" contradicts it.
+      if [3, 45, 48].contains(weather.conditionCode) {
+        return period == .tonight ? "Clearing tonight" : "Clearing \(period.title.lowercased())"
+      }
       switch period {
       case .tonight: return "Clear tonight"
       case .thisAfternoon: return "Mostly sunny"
@@ -507,7 +511,7 @@ enum TonightOutlook {
     hours.contains { isStormCode($0.weatherCode) && $0.precipChance >= 20 }
   }
 
-  private static func isWetCode(_ code: Int) -> Bool {
+  static func isWetCode(_ code: Int) -> Bool {
     switch code {
     case 51, 53, 55, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99:
       return true
