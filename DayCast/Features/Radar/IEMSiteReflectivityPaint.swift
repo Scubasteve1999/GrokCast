@@ -35,6 +35,10 @@ enum IEMSiteReflectivityPaint {
   /// IEM 15 dBZ green is hue ~122 (`#11D518`); `#35D65B` is ~134. Hue 138+
   /// is the 8-bit teal-cyan ramp toward 10 dBZ, not organized light rain.
   static let precipHueEnd: Double = 138
+  /// IEM N0Q 15 dBZ starts at `#60B4D4` (hue ~196.6) and ramps through teal
+  /// (`#59D6B3`, hue ~163) and 20 dBZ (`#43D67E`, hue ~144) toward green;
+  /// 14.5 dBZ (`#5EADCF`, hue ~198) and below stay clutter.
+  static let lightRainHueEnd: Double = 197
   /// Light 15–20 dBZ lime (NWS `#00FF00` val 100, `#00C800` val ~78, IEM
   /// `#11D518` val ~84). Dark 25 dBZ `#009000` is val ~56 and stays.
   static let lightPrecipGreenMinValue: Double = 68
@@ -122,8 +126,11 @@ enum IEMSiteReflectivityPaint {
     if hue > 260 && hue < 340 && sat >= 20 { return false }
     // Red / orange / yellow / IEM olive 25.
     if hue < 70 || hue >= 340 { return false }
-    // Dark 25 dBZ `#009000` (hue 120, val ~56). Light 15–20 lime is clutter.
-    if hue >= 70 && hue < precipHueEnd {
+    // Dark 25 dBZ `#009000` (hue 120, val ~56). Light 15–20 lime is clutter
+    // on Site N0B; National composite (`keepsLightRain`) keeps the IEM N0Q
+    // 15–20.5 dBZ cyan-to-green ramp up to `lightRainHueEnd`.
+    let hueEnd = keepsLightRain ? lightRainHueEnd : precipHueEnd
+    if hue >= 70 && hue < hueEnd {
       return !keepsLightRain && val >= lightPrecipGreenMinValue
     }
     // Remaining: cyan / blue / slate (NWS 0–10 dBZ + clear-air).
