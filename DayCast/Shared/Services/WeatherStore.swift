@@ -1735,8 +1735,10 @@ final class WeatherStore {
   func requestAlertNotificationPermissionIfNeeded() async {
     await refreshAlertNotificationAuthorizationStatus()
     if alertNotificationAuthorizationStatus == .notDetermined {
-      _ = await AlertNotificationService.shared.requestAuthorization()
+      let granted = await AlertNotificationService.shared.requestAuthorization()
       alertNotificationAuthorizationStatus = AlertNotificationService.shared.authorizationStatus
+      // The toggle's own sync can run while the prompt is up and see no permission.
+      if granted { PushRegistrationService.shared.scheduleSync() }
     }
   }
 
