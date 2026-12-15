@@ -8,6 +8,30 @@ import XCTest
 /// coverage rather than spot checks.
 final class GrokAccessRulesTests: XCTestCase {
 
+  // MARK: - Chat request body
+
+  /// The proxy rejects unknown models and any effort other than "none".
+  @MainActor
+  func testChatSendsCurrentModelWithReasoningOff() async throws {
+    let config = URLSessionConfiguration.ephemeral
+    config.protocolClasses = [ChatBodyCapture.self]
+    let auth = GrokAuthContext(
+      baseURL: URL(string: "https://proxy.example/v1")!, authorizationHeader: "Bearer test",
+      tier: .pro, transactionJWS: nil)
+    let service = GrokAPIService(
+      configuration: GrokAPIServiceConfiguration(auth: auth),
+      session: URLSession(configuration: config))
+
+    for try await _ in service.streamChat(
+      messages: [GrokAPIMessage(role: "user", content: "Rain?")], auth: auth, maxTokens: 32)
+    {}
+
+    let body = try XCTUnwrap(ChatBodyCapture.body)
+    XCTAssertEqual(body["model"] as? String, "grok-4.3")
+    XCTAssertEqual(body["reasoning_effort"] as? String, "none")
+    XCTAssertEqual(body["max_tokens"] as? Int, 32)
+  }
+
   // MARK: - canUseGrokAI
 
   func testFreeUserCannotUseAI() {
@@ -233,4 +257,26 @@ final class GrokAccessRulesTests: XCTestCase {
       bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
       "177")
   }
+}
+
+private final class ChatBodyCapture: URLProtocol {
+  nonisolated(unsafe) static var body: [String: Any]?
+
+  override class func canInit(with request: URLRequest) -> Bool { true }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+  override func startLoading() {
+    if let stream = request.httpBodyStream {
+      stream.open()
+      Self.body = try? JSONSerialization.jsonObject(with: stream) as? [String: Any]
+      stream.close()
+    }
+    let response = HTTPURLResponse(
+      url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client?.urlProtocol(self, didLoad: Data("data: [DONE]\n\n".utf8))
+    client?.urlProtocolDidFinishLoading(self)
+  }
+
+  override func stopLoading() {}
 }

@@ -11,9 +11,9 @@ struct GrokAPIServiceConfiguration {
   @MainActor
   init(auth: GrokAuthContext) {
     self.baseURL = auth.baseURL
-    // grok-3-mini keeps quick prompts and free text compatible with standard
-    // xAI developer keys.
-    self.model = "grok-3-mini"
+    // grok-4.3 is the only current model that lets reasoning be turned off,
+    // which streamChat relies on. The proxy allowlists this name.
+    self.model = "grok-4.3"
   }
 }
 
@@ -62,7 +62,9 @@ final class GrokAPIService {
               messages: messages,
               temperature: temperature,
               maxTokens: maxTokens,
-              stream: true
+              stream: true,
+              // Short replies: reasoning only adds latency and cost.
+              reasoningEffort: "none"
             ))
           try await Self.pumpSSE(session: session, request: request, into: continuation)
         } catch {
@@ -307,10 +309,12 @@ struct GrokAPIRequest: Codable {
   let temperature: Double?
   let maxTokens: Int?
   let stream: Bool?
+  let reasoningEffort: String?
 
   enum CodingKeys: String, CodingKey {
     case model, messages, temperature, stream
     case maxTokens = "max_tokens"
+    case reasoningEffort = "reasoning_effort"
   }
 }
 

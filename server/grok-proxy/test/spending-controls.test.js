@@ -101,8 +101,19 @@ test('current app chat and JPEG vision shapes remain valid; missing output limit
   assert.equal(image.n,1);assert.equal(image.response_format,'url');
 });
 
+test('1.0.19 model names stay accepted alongside the current ones', async () => {
+  assert.equal(JSON.parse(await validate(chat({model:'grok-3-mini'}))).model,'grok-3-mini');
+  const current=JSON.parse(await validate(chat({model:'grok-4.3',reasoning_effort:'none'})));
+  assert.equal(current.model,'grok-4.3');assert.equal(current.reasoning_effort,'none');
+  for (const model of ['grok-imagine-image-quality','grok-imagine-image-2.0']) {
+    assert.equal(JSON.parse(await validate({model,prompt:'Clouds'},'image')).model,model);
+  }
+  await assert.rejects(()=>validate({model:'arbitrary-image-model',prompt:'Clouds'},'image'));
+});
+
 for (const [name,body] of Object.entries({
   model:chat({model:'arbitrary-model'}), tokens:chat({max_tokens:4097}), fractional:chat({max_tokens:1.1}),
+  expensiveReasoning:chat({model:'grok-4.3',reasoning_effort:'high'}), reasoningOnOldModel:chat({reasoning_effort:'none'}),
   tools:chat({tools:[{type:'web_search'}]}), alternateLimit:chat({max_completion_tokens:1000000}),
   messages:chat({messages:[]}), text:chat({messages:[{role:'user',content:'a'.repeat(32001)}]}),
   remoteImage:chat({model:'grok-4.3',messages:[{role:'user',content:[{type:'image_url',image_url:{url:'https://example.com/image.jpg'}}]}]}),
