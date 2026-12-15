@@ -62,11 +62,14 @@ final class DailyOutlookTests: XCTestCase {
     calendar.date(bySettingHour: 23, minute: 10, second: 0, of: Date())!
   }
 
-  private func rainyDay(_ date: Date, chance: Int = 75) -> DailyForecast {
-    DailyForecast(
+  private func rainyDay(
+    _ date: Date, chance: Int = 75, hourlyPrecipMax: Int?? = nil
+  ) -> DailyForecast {
+    let resolvedHourlyMax = hourlyPrecipMax ?? chance
+    return DailyForecast(
       date: calendar.startOfDay(for: date), high: 52, low: 36, precipChance: chance,
       weatherCode: 61, symbolName: "cloud.rain.fill", uvMax: nil, rainSum: 0.4, showersSum: nil,
-      snowfallSum: nil, sunrise: nil, sunset: nil)
+      snowfallSum: nil, sunrise: nil, sunset: nil, hourlyPrecipMax: resolvedHourlyMax)
   }
 
   private func hour(_ hour: Int, chance: Int, code: Int, on date: Date) -> HourlyForecast {
@@ -132,5 +135,56 @@ final class DailyOutlookTests: XCTestCase {
       DailyOutlook.restOfToday(rainyDay(tomorrow), hourly: dryNow, now: now, calendar: calendar))
     XCTAssertNil(
       DailyOutlook.restOfToday(rainyDay(now), hourly: [], now: now, calendar: calendar))
+  }
+
+  func testHigherDailyAPIChanceDoesNotNarrowWhileHourlyPeakIsAhead() {
+    let morning = calendar.date(bySettingHour: 9, minute: 15, second: 0, of: Date())!
+    let today = rainyDay(morning, chance: 60, hourlyPrecipMax: .some(40))
+    let rest = DailyOutlook.restOfToday(
+      today,
+      hourly: [
+        hour(9, chance: 10, code: 3, on: morning),
+        hour(15, chance: 40, code: 61, on: morning),
+      ],
+      now: morning, calendar: calendar)
+    XCTAssertNil(rest)
+  }
+
+  func testJustAfterMidnightNeverNarrowsToday() {
+    let midnight = calendar.date(bySettingHour: 0, minute: 15, second: 0, of: Date())!
+    let today = rainyDay(midnight, chance: 60, hourlyPrecipMax: .some(40))
+    let rest = DailyOutlook.restOfToday(
+      today,
+      hourly: [hour(15, chance: 30, code: 61, on: midnight)],
+      now: midnight, calendar: calendar)
+    XCTAssertNil(rest)
+  }
+
+  func testMissingHourlyProbabilitiesDoNotNarrowToday() {
+    let now = lateTonight
+    let today = rainyDay(now, chance: 60, hourlyPrecipMax: .some(nil))
+    XCTAssertNil(
+      DailyOutlook.restOfToday(
+        today, hourly: [hour(23, chance: 0, code: 3, on: now)], now: now, calendar: calendar))
+
+    let incompleteSlices = [
+      OpenMeteoDailyDerivation.HourlySlice(time: now, precipChance: 40, weatherCode: 61),
+      OpenMeteoDailyDerivation.HourlySlice(time: now, precipChance: nil, weatherCode: 61),
+    ]
+    XCTAssertNil(OpenMeteoDailyDerivation.derivedHourlyPrecipMax(slices: incompleteSlices))
+  }
+
+  func testPassedLowRainChanceDropsWetCode() throws {
+    let now = lateTonight
+    let today = rainyDay(now, chance: 18)
+    let rest = DailyOutlook.restOfToday(
+      today, hourly: [hour(23, chance: 5, code: 3, on: now)], now: now, calendar: calendar)
+    XCTAssertEqual(rest?.precipChance, 5)
+    XCTAssertEqual(rest?.weatherCode, 3)
+
+    let sentence = DailyOutlook.sentence(
+      day: try XCTUnwrap(rest), unit: .fahrenheit, calendar: calendar, timeZone: chicago,
+      isRestOfToday: true)
+    XCTAssertEqual(sentence, "Rest of today overcast. High 52°, low 36°.")
   }
 }

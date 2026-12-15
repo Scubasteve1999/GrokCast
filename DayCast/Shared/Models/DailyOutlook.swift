@@ -11,12 +11,18 @@ enum DailyOutlook {
     now: Date = Date(),
     calendar: Calendar
   ) -> DailyForecast? {
-    guard day.precipChance >= 20, calendar.isDate(day.date, inSameDayAs: now) else { return nil }
+    guard
+      day.precipChance >= 15,
+      let hourlyPeak = day.hourlyPrecipMax,
+      hourlyPeak >= 15,
+      calendar.isDate(day.date, inSameDayAs: now)
+    else { return nil }
     let thisHour = calendar.dateInterval(of: .hour, for: now)?.start ?? now
+    guard thisHour > calendar.startOfDay(for: now) else { return nil }
     let ahead = hourly.filter {
       $0.time >= thisHour && calendar.isDate($0.time, inSameDayAs: now)
     }
-    guard let chance = ahead.map(\.precipChance).max(), chance < day.precipChance else {
+    guard let chance = ahead.map(\.precipChance).max(), chance < hourlyPeak else {
       return nil
     }
 
@@ -30,7 +36,7 @@ enum DailyOutlook {
       date: day.date, high: day.high, low: day.low, precipChance: chance,
       weatherCode: code ?? 3, symbolName: condition.symbolName(), uvMax: day.uvMax,
       rainSum: day.rainSum, showersSum: day.showersSum, snowfallSum: day.snowfallSum,
-      sunrise: day.sunrise, sunset: day.sunset)
+      sunrise: day.sunrise, sunset: day.sunset, hourlyPrecipMax: day.hourlyPrecipMax)
   }
 
   static func sentence(

@@ -222,7 +222,7 @@ enum OpenMeteoHourIndex {
 enum OpenMeteoDailyDerivation {
   struct HourlySlice {
     let time: Date
-    let precipChance: Int
+    let precipChance: Int?
     let weatherCode: Int
   }
 
@@ -244,7 +244,7 @@ enum OpenMeteoDailyDerivation {
       slices.append(
         HourlySlice(
           time: time,
-          precipChance: openMeteoValue(hourly.precipitation_probability, at: i) ?? 0,
+          precipChance: openMeteoValue(hourly.precipitation_probability, at: i),
           weatherCode: openMeteoValue(hourly.weather_code, at: i) ?? 0
         ))
     }
@@ -253,8 +253,19 @@ enum OpenMeteoDailyDerivation {
 
   /// Prefer the higher of daily API max and hourly-derived max (hourly often more accurate).
   static func derivedPrecipChance(dailyAPI: Int, slices: [HourlySlice]) -> Int {
-    let hourlyMax = slices.map(\.precipChance).max() ?? 0
+    let hourlyMax = slices.compactMap(\.precipChance).max() ?? 0
     return max(dailyAPI, hourlyMax)
+  }
+
+  /// Full-day hourly max when every hour reported a probability; nil when hourly data is missing.
+  static func derivedHourlyPrecipMax(slices: [HourlySlice]) -> Int? {
+    guard !slices.isEmpty else { return nil }
+    var maxChance = 0
+    for slice in slices {
+      guard let chance = slice.precipChance else { return nil }
+      if chance > maxChance { maxChance = chance }
+    }
+    return maxChance
   }
 
   /// Pick a weather code that matches derived precip (mode from hourly when dry, peak hour when wet).
@@ -264,7 +275,7 @@ enum OpenMeteoDailyDerivation {
     }
 
     if precipChance >= 15 {
-      let peak = slices.max(by: { $0.precipChance < $1.precipChance })
+      let peak = slices.max(by: { ($0.precipChance ?? 0) < ($1.precipChance ?? 0) })
       return peak?.weatherCode ?? dailyAPI
     }
 
@@ -344,12 +355,15 @@ struct DailyForecast: Equatable, Codable, Identifiable {
   let snowfallSum: Double?
   let sunrise: Date?
   let sunset: Date?
+  /// Highest hourly precipitation probability across all hours of this day when every hour
+  /// reported a probability. Nil on older cached snapshots or incomplete hourly payloads.
+  var hourlyPrecipMax: Int? = nil
 
   var id: Date { date }
 
   enum CodingKeys: String, CodingKey {
     case date, high, low, precipChance, weatherCode, symbolName, uvMax, rainSum, showersSum,
-      snowfallSum, sunrise, sunset
+      snowfallSum, sunrise, sunset, hourlyPrecipMax
   }
 }
 
