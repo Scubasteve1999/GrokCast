@@ -179,6 +179,15 @@ final class YearInWeatherTests: XCTestCase {
     XCTAssertEqual(range?.end, "2026-12-15")
   }
 
+  func testEndNeverPassesTodaysUTCDate() {
+    // 19:34 UTC Dec 15 is already Dec 16 in Tokyo; the archive refuses Dec 16.
+    let now = ISO8601DateFormatter().date(from: "2026-12-15T19:34:00Z")!
+    let range = YearInWeatherService.dateRange(
+      year: 2026, now: now, timeZone: TimeZone(identifier: "Asia/Tokyo")!)
+
+    XCTAssertEqual(range?.end, "2026-12-15")
+  }
+
   func testPastYearCoversTheWholeYear() {
     let range = YearInWeatherService.dateRange(
       year: 2025, now: day("2026-03-01"), timeZone: chicago)

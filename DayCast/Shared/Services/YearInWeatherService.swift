@@ -35,17 +35,17 @@ enum YearInWeatherService {
   /// Jan 1 through the device's today (or Dec 31 for a past year). The city's time
   /// zone is only known from the response, so this deliberately asks for one day too
   /// many for cities behind the device; `recap` then drops the city's unfinished day.
+  /// The archive also rejects an `end_date` after today's UTC date, so the end is
+  /// capped there too (devices east of UTC are a day ahead of it each morning).
   static func dateRange(year: Int, now: Date, timeZone: TimeZone) -> (start: String, end: String)? {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = timeZone
-    guard
-      let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
-      let yearEnd = calendar.date(from: DateComponents(year: year, month: 12, day: 31))
-    else { return nil }
-    let end = min(yearEnd, calendar.startOfDay(for: now))
+    let start = String(format: "%04d-01-01", year)
+    let yearEnd = String(format: "%04d-12-31", year)
+    let deviceToday = dayFormatter(timeZone: timeZone).string(from: now)
+    let utcToday = dayFormatter(timeZone: TimeZone(identifier: "UTC")!).string(from: now)
+    // yyyy-MM-dd strings sort the same as the days they name.
+    let end = min(yearEnd, deviceToday, utcToday)
     guard end >= start else { return nil }
-    let formatter = dayFormatter(timeZone: timeZone)
-    return (formatter.string(from: start), formatter.string(from: end))
+    return (start, end)
   }
 
   static func makeURL(
