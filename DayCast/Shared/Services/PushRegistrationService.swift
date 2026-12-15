@@ -2,6 +2,25 @@ import Foundation
 import Security
 import UserNotifications
 
+/// Runs async operations one at a time, in the order they were submitted.
+///
+/// Each operation runs in its own task, so cancelling a caller never abandons one
+/// part-way through.
+@MainActor
+final class SerialOperationQueue {
+  private var last: Task<Void, Never>?
+
+  func run(_ operation: @escaping @MainActor () async -> Void) async {
+    let previous = last
+    let task = Task {
+      await previous?.value
+      await operation()
+    }
+    last = task
+    await task.value
+  }
+}
+
 /// Uploads this device's APNs token and notification preferences to the push agent
 /// worker, so severe alerts and the morning brief can fire with the app closed.
 ///
@@ -23,6 +42,10 @@ final class PushRegistrationService {
   private let fingerprintKey = "daycast_push_registration_fingerprint"
 
   private var pendingSync: Task<Void, Never>?
+
+  /// The worker keeps whichever request arrives last, so an `unregister` from before
+  /// permission was granted must finish before the `register` that follows it.
+  private let syncQueue = SerialOperationQueue()
 
   /// Coalescing window. Toggling several settings in a row should produce one POST,
   /// not one per switch.
@@ -59,6 +82,10 @@ final class PushRegistrationService {
   /// coalesce with at that point and the token is what the worker is waiting for.
   func sync() async {
     guard Self.isConfigured else { return }
+    await syncQueue.run { await self.performSync() }
+  }
+
+  private func performSync() async {
     guard let token = PushNotificationService.shared.persistedAPNsToken else { return }
 
     let store = WeatherStore.shared
@@ -119,9 +146,10 @@ final class PushRegistrationService {
       return
     }
 
-    if await post(path: "unregister", body: body) {
-      UserDefaults.standard.removeObject(forKey: fingerprintKey)
-    }
+    // Cleared up front: if the worker handles this but the reply is lost, a kept
+    // fingerprint would make the next identical register look redundant.
+    UserDefaults.standard.removeObject(forKey: fingerprintKey)
+    _ = await post(path: "unregister", body: body)
   }
 
   // MARK: - Networking
