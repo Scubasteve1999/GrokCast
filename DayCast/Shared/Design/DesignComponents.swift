@@ -103,34 +103,46 @@ struct SettingsNavigationRow: View {
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: DesignTokens.Spacing.space12) {
-        Image(systemName: icon)
-          .font(DesignTokens.Typography.symbol(16))
-          .foregroundStyle(tint)
-          .frame(width: 24)
-        VStack(alignment: .leading, spacing: DesignTokens.Spacing.space2) {
-          Text(title)
-            .font(DesignTokens.Typography.body())
-            .foregroundStyle(DesignTokens.Palette.textPrimary)
-          if let subtitle {
-            Text(subtitle)
-              .font(DesignTokens.Typography.caption())
-              .foregroundStyle(DesignTokens.Palette.textSecondary)
-          }
-        }
-        Spacer()
-        Image(systemName: "chevron.right")
-          .font(DesignTokens.Typography.caption())
-          .foregroundStyle(DesignTokens.Palette.textTertiary)
-      }
-      .padding(.horizontal, DesignTokens.Spacing.space16)
-      .padding(.vertical, DesignTokens.Spacing.space8)
-      .frame(minHeight: DesignTokens.Layout.minHitTarget)
-      // Without this the Spacer between the title and the chevron is dead to
-      // taps, so only the text and icons themselves are hittable.
-      .contentShape(Rectangle())
+      SettingsNavigationRowLabel(title: title, subtitle: subtitle, icon: icon, tint: tint)
     }
     .buttonStyle(.plain)
+  }
+}
+
+/// Row content shared by `SettingsNavigationRow` (button) and `NavigationLink` rows.
+struct SettingsNavigationRowLabel: View {
+  let title: String
+  let subtitle: String?
+  let icon: String
+  var tint: Color = DesignTokens.Palette.accent
+
+  var body: some View {
+    HStack(spacing: DesignTokens.Spacing.space12) {
+      Image(systemName: icon)
+        .font(DesignTokens.Typography.symbol(16))
+        .foregroundStyle(tint)
+        .frame(width: 24)
+      VStack(alignment: .leading, spacing: DesignTokens.Spacing.space2) {
+        Text(title)
+          .font(DesignTokens.Typography.body())
+          .foregroundStyle(DesignTokens.Palette.textPrimary)
+        if let subtitle {
+          Text(subtitle)
+            .font(DesignTokens.Typography.caption())
+            .foregroundStyle(DesignTokens.Palette.textSecondary)
+        }
+      }
+      Spacer()
+      Image(systemName: "chevron.right")
+        .font(DesignTokens.Typography.caption())
+        .foregroundStyle(DesignTokens.Palette.textTertiary)
+    }
+    .padding(.horizontal, DesignTokens.Spacing.space16)
+    .padding(.vertical, DesignTokens.Spacing.space8)
+    .frame(minHeight: DesignTokens.Layout.minHitTarget)
+    // Without this the Spacer between the title and the chevron is dead to
+    // taps, so only the text and icons themselves are hittable.
+    .contentShape(Rectangle())
   }
 }
 
@@ -158,21 +170,37 @@ struct MoreHubSheet: View {
             .padding(.top, DesignTokens.Spacing.space16)
             .padding(.bottom, DesignTokens.Spacing.space16)
 
-          SettingsGroupCard {
-            ForEach(Array(WeatherStore.Tab.moreHub.enumerated()), id: \.element.id) { index, tab in
-              if index > 0 { SettingsDivider() }
-              SettingsNavigationRow(
-                title: moreTitle(for: tab),
-                subtitle: moreSubtitle(for: tab),
-                icon: tab.icon,
-                tint: moreTint(for: tab)
-              ) {
-                Haptic.selection()
-                store.selectedTab = tab
-                dismiss()
+          VStack(spacing: DesignTokens.Layout.sectionSpacing) {
+            SettingsGroupCard {
+              ForEach(Array(WeatherStore.Tab.moreHub.enumerated()), id: \.element.id) { index, tab in
+                if index > 0 { SettingsDivider() }
+                SettingsNavigationRow(
+                  title: moreTitle(for: tab),
+                  subtitle: moreSubtitle(for: tab),
+                  icon: tab.icon,
+                  tint: moreTint(for: tab)
+                ) {
+                  Haptic.selection()
+                  store.selectedTab = tab
+                  dismiss()
+                }
+                .accessibilityAddTraits(store.selectedTab == tab ? .isSelected : [])
+                .accessibilityIdentifier(DayCastAccessibility.MoreHub.row(tab))
               }
-              .accessibilityAddTraits(store.selectedTab == tab ? .isSelected : [])
-              .accessibilityIdentifier(DayCastAccessibility.MoreHub.row(tab))
+            }
+            SettingsGroupCard {
+              NavigationLink {
+                YearInWeatherView()
+              } label: {
+                SettingsNavigationRowLabel(
+                  title: Self.yearInWeatherTitle(),
+                  subtitle: "Records, totals and a shareable recap",
+                  icon: "calendar.badge.clock",
+                  tint: DesignTokens.Palette.accentWarm
+                )
+              }
+              .buttonStyle(.plain)
+              .accessibilityIdentifier(DayCastAccessibility.MoreHub.yearInWeather)
             }
           }
           .weatherStageSheet()
@@ -226,6 +254,10 @@ struct MoreHubSheet: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(DesignTokens.Layout.cardPadding)
+  }
+
+  static func yearInWeatherTitle(now: Date = Date(), calendar: Calendar = .current) -> String {
+    "Your \(String(calendar.component(.year, from: now))) in weather"
   }
 
   private func moreTitle(for tab: WeatherStore.Tab) -> String {

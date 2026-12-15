@@ -1,0 +1,364 @@
+import SwiftUI
+
+/// Year-to-date recap for one saved city: records, totals, monthly highs, and a
+/// shareable summary (Grok-written when AI is available, template otherwise).
+struct YearInWeatherView: View {
+  static let accessibilityRoot = "daycast.yearInWeather.root"
+
+  @Environment(WeatherStore.self) private var store
+  @State private var selectedLocationID: UUID?
+  @State private var recaps: [UUID: YearInWeather] = [:]
+  @State private var grokSummaries: [UUID: String] = [:]
+  @State private var isLoading = false
+  @State private var errorMessage: String?
+  @State private var isWritingSummary = false
+  @State private var summaryFailed = false
+
+  private let year: Int
+
+  init(year: Int = Calendar.current.component(.year, from: Date())) {
+    self.year = year
+  }
+
+  private var locations: [SavedLocation] {
+    var list = store.savedLocations
+    if let current = store.currentLocation, !list.contains(current) {
+      list.insert(current, at: 0)
+    }
+    return list
+  }
+
+  private var selectedLocation: SavedLocation? {
+    locations.first { $0.id == selectedLocationID } ?? store.currentLocation ?? locations.first
+  }
+
+  private var canUseGrok: Bool {
+    EntitlementChecker.canUseGrokAI(
+      subscription: SubscriptionManager.shared,
+      hasDeveloperKey: store.grokConfig.hasValidDeveloperKey
+    )
+  }
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: DesignTokens.Layout.sectionSpacing) {
+        header
+        if let location = selectedLocation, let recap = recaps[location.id] {
+          recordsPlate(recap)
+          totalsPlate(recap)
+          monthlyPlate(recap)
+          summaryPlate(recap, location: location)
+          Text("Daily history from Open-Meteo (ERA5 reanalysis), \(recap.rangeLabel).")
+            .font(DesignTokens.Typography.caption())
+            .foregroundStyle(DesignTokens.Palette.textTertiary)
+        } else if isLoading {
+          ProgressView()
+            .tint(DesignTokens.Palette.textSecondary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, DesignTokens.Spacing.space48)
+        } else if let errorMessage {
+          errorPlate(errorMessage)
+        }
+      }
+      .padding(.horizontal, DesignTokens.Layout.horizontalPadding)
+      .padding(.top, DesignTokens.Layout.topPadding)
+      .padding(.bottom, DesignTokens.Spacing.space48)
+    }
+    .background(DesignTokens.Palette.bgPrimary.ignoresSafeArea())
+    .navigationTitle("Year in weather")
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if locations.count > 1 {
+        ToolbarItem(placement: .topBarTrailing) { cityMenu }
+      }
+    }
+    .task(id: selectedLocation?.id) { await loadSelected() }
+    .preferredColorScheme(.dark)
+    .accessibilityIdentifier(Self.accessibilityRoot)
+  }
+
+  // MARK: - Sections
+
+  private var header: some View {
+    VStack(alignment: .leading, spacing: DesignTokens.Spacing.space4) {
+      if let name = selectedLocation?.name {
+        Text(name)
+          .font(DesignTokens.Typography.caption())
+          .foregroundStyle(DesignTokens.Palette.textSecondary)
+      }
+      FigmaScreenTitle(title: "Your \(String(year)) in weather")
+    }
+  }
+
+  private var cityMenu: some View {
+    Menu {
+      ForEach(locations) { location in
+        Button {
+          Haptic.selection()
+          selectedLocationID = location.id
+        } label: {
+          if location.id == selectedLocation?.id {
+            Label(location.name, systemImage: "checkmark")
+          } else {
+            Text(location.name)
+          }
+        }
+      }
+    } label: {
+      Image(systemName: "mappin.and.ellipse")
+        .font(DesignTokens.Typography.symbol(16))
+        .frame(minWidth: DesignTokens.Layout.minHitTarget, minHeight: DesignTokens.Layout.minHitTarget)
+    }
+    .accessibilityLabel("Choose city")
+  }
+
+  private func recordsPlate(_ recap: YearInWeather) -> some View {
+    HStack(alignment: .top, spacing: DesignTokens.Spacing.space16) {
+      recordColumn(
+        label: "Hottest", record: recap.hottest, recap: recap,
+        tint: DesignTokens.Palette.accentWarm)
+      recordColumn(
+        label: "Coldest", record: recap.coldest, recap: recap,
+        tint: DesignTokens.Palette.accentCool)
+    }
+    .padding(DesignTokens.Layout.cardPadding)
+    .dayCastCard(elevated: true)
+  }
+
+  private func recordColumn(
+    label: String, record: YearInWeather.DayRecord, recap: YearInWeather, tint: Color
+  ) -> some View {
+    VStack(alignment: .leading, spacing: DesignTokens.Spacing.space4) {
+      Text(label)
+        .font(DesignTokens.Typography.caption())
+        .foregroundStyle(DesignTokens.Palette.textTertiary)
+      Text(recap.unit.formatShort(record.value))
+        .scaledSystemFont(44, weight: .semibold, relativeTo: .largeTitle, maxScale: 1.3)
+        .foregroundStyle(tint)
+        .monospacedDigit()
+      Text(recap.dayLabel(record.date))
+        .font(DesignTokens.Typography.callout())
+        .foregroundStyle(DesignTokens.Palette.textSecondary)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
+  }
+
+  private func totalsPlate(_ recap: YearInWeather) -> some View {
+    let unit = recap.unit
+    return VStack(spacing: DesignTokens.Spacing.space16) {
+      HStack(alignment: .top, spacing: DesignTokens.Spacing.space16) {
+        stat(
+          label: "Precipitation", value: recap.formatPrecipitation(recap.totalPrecipitation),
+          support: "\(recap.wetDays) wet days")
+        stat(
+          label: "Snow", value: recap.formatSnowfall(recap.totalSnowfall),
+          support: "Total")
+      }
+      HStack(alignment: .top, spacing: DesignTokens.Spacing.space16) {
+        stat(
+          label: "Hot days", value: "\(recap.hotDays)",
+          support: "\(unit.formatShort(YearInWeather.hotThreshold(for: unit))) or above")
+        stat(
+          label: "Freezing nights", value: "\(recap.freezingNights)",
+          support: "\(unit.formatShort(YearInWeather.freezeThreshold(for: unit))) or below")
+      }
+      HStack(alignment: .top, spacing: DesignTokens.Spacing.space16) {
+        if let wettest = recap.wettest {
+          stat(
+            label: "Wettest day", value: recap.formatPrecipitation(wettest.value),
+            support: recap.dayLabel(wettest.date))
+        }
+        if let windiest = recap.windiest {
+          stat(
+            label: "Strongest gust", value: unit.formatWind(windiest.value),
+            support: recap.dayLabel(windiest.date))
+        }
+      }
+    }
+    .padding(DesignTokens.Layout.cardPadding)
+    .dayCastCard()
+  }
+
+  private func stat(label: String, value: String, support: String) -> some View {
+    VStack(alignment: .leading, spacing: DesignTokens.Spacing.space4) {
+      Text(label)
+        .font(DesignTokens.Typography.caption())
+        .foregroundStyle(DesignTokens.Palette.textTertiary)
+      Text(value)
+        .font(DesignTokens.Typography.metric())
+        .foregroundStyle(DesignTokens.Palette.textPrimary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .monospacedDigit()
+      Text(support)
+        .font(DesignTokens.Typography.caption())
+        .foregroundStyle(DesignTokens.Palette.textTertiary)
+        .lineLimit(1)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
+  }
+
+  private func monthlyPlate(_ recap: YearInWeather) -> some View {
+    let highs = recap.monthlyHighs
+    let minHigh = highs.map(\.averageHigh).min() ?? 0
+    let maxHigh = highs.map(\.averageHigh).max() ?? 1
+    let span = max(maxHigh - minHigh, 1)
+    let barMaxHeight: CGFloat = 96
+    let barMinHeight: CGFloat = 12
+
+    return VStack(alignment: .leading, spacing: DesignTokens.Spacing.space12) {
+      Text("Average high by month")
+        .font(DesignTokens.Typography.subsection())
+        .foregroundStyle(DesignTokens.Palette.textPrimary)
+      HStack(alignment: .bottom, spacing: DesignTokens.Spacing.space4) {
+        ForEach(highs) { month in
+          let fraction = (month.averageHigh - minHigh) / span
+          let isPeak = month.month == recap.hottestMonth?.month
+          VStack(spacing: DesignTokens.Spacing.space4) {
+            Text(recap.unit.formatShort(month.averageHigh))
+              .font(DesignTokens.Typography.micro())
+              .foregroundStyle(
+                isPeak ? DesignTokens.Palette.textPrimary : DesignTokens.Palette.textTertiary)
+              .monospacedDigit()
+              .lineLimit(1)
+              .minimumScaleFactor(0.6)
+            RoundedRectangle(cornerRadius: DesignTokens.Spacing.space4, style: .continuous)
+              .fill(isPeak ? DesignTokens.Palette.accentWarm : DesignTokens.Palette.cardStroke)
+              .frame(height: barMinHeight + (barMaxHeight - barMinHeight) * fraction)
+            Text(YearInWeather.monthInitial(month.month))
+              .font(DesignTokens.Typography.micro())
+              .foregroundStyle(DesignTokens.Palette.textTertiary)
+          }
+          .frame(maxWidth: .infinity)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(
+            "\(YearInWeather.monthName(month.month)), average high \(recap.unit.format(month.averageHigh))"
+          )
+        }
+      }
+    }
+    .padding(DesignTokens.Layout.cardPadding)
+    .dayCastCard()
+  }
+
+  private func summaryPlate(_ recap: YearInWeather, location: SavedLocation) -> some View {
+    let summary = grokSummaries[location.id] ?? recap.localSummary
+    return VStack(alignment: .leading, spacing: DesignTokens.Spacing.space12) {
+      Text("Your year in a few lines")
+        .font(DesignTokens.Typography.subsection())
+        .foregroundStyle(DesignTokens.Palette.textPrimary)
+      Text(summary)
+        .font(DesignTokens.Typography.body())
+        .foregroundStyle(DesignTokens.Palette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+      if summaryFailed {
+        Text("Grok couldn't write this one, so here are the numbers.")
+          .font(DesignTokens.Typography.caption())
+          .foregroundStyle(DesignTokens.Palette.textTertiary)
+      }
+      HStack(spacing: DesignTokens.Spacing.space12) {
+        if canUseGrok && grokSummaries[location.id] == nil {
+          Button {
+            Task { await writeSummary(recap, location: location) }
+          } label: {
+            HStack(spacing: DesignTokens.Spacing.space8) {
+              if isWritingSummary {
+                ProgressView().tint(DesignTokens.Palette.accent)
+              } else {
+                Image(systemName: "sparkles")
+              }
+              Text("Write it with Grok")
+            }
+            .font(DesignTokens.Typography.subsection())
+            .frame(minHeight: DesignTokens.Layout.minHitTarget)
+          }
+          .buttonStyle(.plain)
+          .foregroundStyle(DesignTokens.Palette.accent)
+          .disabled(isWritingSummary)
+        }
+        Spacer()
+        ShareLink(item: recap.shareText(summary: summary)) {
+          Label("Share", systemImage: "square.and.arrow.up")
+            .font(DesignTokens.Typography.subsection())
+            .frame(minHeight: DesignTokens.Layout.minHitTarget)
+        }
+        .foregroundStyle(DesignTokens.Palette.accent)
+      }
+    }
+    .padding(DesignTokens.Layout.cardPadding)
+    .dayCastCard()
+  }
+
+  private func errorPlate(_ message: String) -> some View {
+    VStack(alignment: .leading, spacing: DesignTokens.Spacing.space12) {
+      Text(message)
+        .font(DesignTokens.Typography.callout())
+        .foregroundStyle(DesignTokens.Palette.textSecondary)
+      Button("Try again") {
+        Task { await loadSelected() }
+      }
+      .font(DesignTokens.Typography.subsection())
+      .foregroundStyle(DesignTokens.Palette.accent)
+      .frame(minHeight: DesignTokens.Layout.minHitTarget)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(DesignTokens.Layout.cardPadding)
+    .dayCastCard()
+  }
+
+  // MARK: - Loading
+
+  private func loadSelected() async {
+    guard let location = selectedLocation, recaps[location.id] == nil else { return }
+    summaryFailed = false
+    isLoading = true
+    errorMessage = nil
+    defer { isLoading = false }
+    do {
+      let recap = try await YearInWeatherService.fetch(
+        for: location, year: year, unit: store.temperatureUnit)
+      recaps[location.id] = recap
+    } catch {
+      // Switching cities cancels the old fetch; that is not an error to show.
+      if Task.isCancelled { return }
+      let friendly = OpenMeteoService.userFriendlyMessage(for: error)
+      errorMessage =
+        (error as? YearInWeatherService.FetchError)?.errorDescription
+        ?? (friendly.isEmpty ? "Couldn't load this year's weather. Try again in a moment." : friendly)
+    }
+  }
+
+  private func writeSummary(_ recap: YearInWeather, location: SavedLocation) async {
+    isWritingSummary = true
+    summaryFailed = false
+    defer { isWritingSummary = false }
+    do {
+      let text = try await GrokAPIService.complete(
+        messages: [
+          GrokAPIMessage(
+            role: "system", content: GrokPrompts.yearInWeatherSystemPrompt(facts: recap.promptFacts)),
+          GrokAPIMessage(role: "user", content: GrokPrompts.yearInWeatherUserMessage),
+        ],
+        feature: .chat,
+        maxTokens: 220
+      )
+      if let accepted = GrokContentFilter.acceptedText(text) {
+        Haptic.notification(.success)
+        grokSummaries[location.id] = accepted
+      } else {
+        summaryFailed = true
+      }
+    } catch {
+      summaryFailed = true
+    }
+  }
+}
+
+#Preview {
+  NavigationStack {
+    YearInWeatherView()
+      .environment(WeatherStore.shared)
+  }
+}

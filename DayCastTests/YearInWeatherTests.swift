@@ -1,0 +1,229 @@
+import XCTest
+
+@testable import DayCast
+
+final class YearInWeatherTests: XCTestCase {
+  private let chicago = TimeZone(identifier: "America/Chicago")!
+
+  private func day(_ string: String) -> Date {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = chicago
+    formatter.dateFormat = "yyyy-MM-dd"
+    return formatter.date(from: string)!
+  }
+
+  private func sampleRecap(unit: TemperatureUnit = .fahrenheit) -> YearInWeather {
+    YearInWeather.build(
+      year: 2026,
+      locationName: "Memphis, TN",
+      unit: unit,
+      timeZone: chicago,
+      dates: [day("2026-01-21"), day("2026-01-22"), day("2026-07-28"), day("2026-07-29")],
+      highs: [30, 41, 101, 95],
+      lows: [14, 25, 78, 76],
+      precipitation: [0, 1.3, 0.005, 0.4],
+      snowfall: [0.5, 0, 0, 0],
+      gusts: [22, 48, 30, 35]
+    )!
+  }
+
+  // MARK: - Builder
+
+  func testRecordsAndTotalsComeFromTheDailyArrays() {
+    let recap = sampleRecap()
+
+    XCTAssertEqual(recap.hottest, .init(date: day("2026-07-28"), value: 101))
+    XCTAssertEqual(recap.coldest, .init(date: day("2026-01-21"), value: 14))
+    XCTAssertEqual(recap.averageHigh, (30 + 41 + 101 + 95) / 4, accuracy: 0.001)
+    XCTAssertEqual(recap.hotDays, 2)
+    XCTAssertEqual(recap.freezingNights, 2)
+    XCTAssertEqual(recap.totalPrecipitation, 1.705, accuracy: 0.0001)
+    XCTAssertEqual(recap.wettest, .init(date: day("2026-01-22"), value: 1.3))
+    XCTAssertEqual(recap.windiest, .init(date: day("2026-01-22"), value: 48))
+    XCTAssertEqual(recap.totalSnowfall, 0.5, accuracy: 0.0001)
+    XCTAssertEqual(recap.dayCount, 4)
+  }
+
+  func testTraceAmountsDoNotCountAsWetDays() {
+    // 0.005 in is below the 0.01 in gauge minimum.
+    XCTAssertEqual(sampleRecap().wetDays, 3)
+  }
+
+  func testMonthlyHighsAverageOnlyMonthsWithData() {
+    let recap = sampleRecap()
+
+    XCTAssertEqual(recap.monthlyHighs.map(\.month), [1, 7])
+    XCTAssertEqual(recap.monthlyHighs[0].averageHigh, 35.5, accuracy: 0.001)
+    XCTAssertEqual(recap.hottestMonth?.month, 7)
+    XCTAssertEqual(recap.coldestMonth?.month, 1)
+  }
+
+  func testNullTrailingDaysAreSkippedAndEndTheRange() {
+    // The archive lags real time, so the newest days arrive as null.
+    let recap = YearInWeather.build(
+      year: 2026,
+      locationName: "Memphis, TN",
+      unit: .fahrenheit,
+      timeZone: chicago,
+      dates: [day("2026-12-10"), day("2026-12-11"), day("2026-12-12")],
+      highs: [50, nil, nil],
+      lows: [33, nil, nil],
+      precipitation: [0.1, nil, nil],
+      snowfall: [0, nil, nil],
+      gusts: [20, nil, nil]
+    )
+
+    XCTAssertEqual(recap?.dayCount, 1)
+    XCTAssertEqual(recap?.lastDay, day("2026-12-10"))
+  }
+
+  func testNoTemperatureDataMeansNoRecap() {
+    let recap = YearInWeather.build(
+      year: 2026,
+      locationName: "Nowhere",
+      unit: .fahrenheit,
+      timeZone: chicago,
+      dates: [day("2026-01-01")],
+      highs: [nil],
+      lows: [nil],
+      precipitation: [0.2],
+      snowfall: [0],
+      gusts: [10]
+    )
+    XCTAssertNil(recap)
+  }
+
+  func testCelsiusUsesMetricThresholds() {
+    let recap = YearInWeather.build(
+      year: 2026,
+      locationName: "Lyon",
+      unit: .celsius,
+      timeZone: chicago,
+      dates: [day("2026-01-05"), day("2026-08-05")],
+      highs: [2, 33],
+      lows: [-3, 20],
+      precipitation: [0.1, 4],
+      snowfall: [1.2, 0],
+      gusts: [40, 25]
+    )!
+
+    XCTAssertEqual(recap.hotDays, 1)
+    XCTAssertEqual(recap.freezingNights, 1)
+    XCTAssertEqual(recap.wetDays, 1, "0.1 mm is below the 0.2 mm wet-day threshold")
+    XCTAssertEqual(recap.formatPrecipitation(recap.totalPrecipitation), "4 mm")
+    XCTAssertEqual(recap.formatSnowfall(recap.totalSnowfall), "1.2 cm")
+  }
+
+  // MARK: - Copy
+
+  func testLocalSummaryStatesTheRecordsAndTotals() {
+    let summary = sampleRecap().localSummary
+
+    XCTAssertTrue(summary.contains("101°F on Jul 28"), summary)
+    XCTAssertTrue(summary.contains("14°F on Jan 21"), summary)
+    XCTAssertTrue(summary.contains("1.7 in"), summary)
+    XCTAssertTrue(summary.contains("3 days"), summary)
+    XCTAssertTrue(summary.contains("0.5 in of snow"), summary)
+  }
+
+  func testPromptFactsCarryEveryNumberGrokMayQuote() {
+    let facts = sampleRecap().promptFacts
+
+    XCTAssertTrue(facts.contains("Hottest high: 101°F on Jul 28"))
+    XCTAssertTrue(facts.contains("Wettest day: 1.3 in on Jan 22"))
+    XCTAssertTrue(facts.contains("Warmest month: July"))
+  }
+
+  func testShareTextEndsWithTheCampaignLink() {
+    let text = sampleRecap().shareText(summary: "A hot one.")
+
+    XCTAssertTrue(text.hasPrefix("Memphis, TN: Your 2026 in weather"))
+    XCTAssertTrue(text.contains("A hot one."))
+    XCTAssertTrue(text.hasSuffix(ShareAttribution.footer(for: .yearInWeather)))
+  }
+
+  // MARK: - Service
+
+  func testRangeRunsFromJanuaryFirstThroughYesterday() {
+    let range = YearInWeatherService.dateRange(
+      year: 2026, now: day("2026-12-15").addingTimeInterval(12 * 3600), timeZone: chicago)
+
+    XCTAssertEqual(range?.start, "2026-01-01")
+    XCTAssertEqual(range?.end, "2026-12-14")
+  }
+
+  func testPastYearCoversTheWholeYear() {
+    let range = YearInWeatherService.dateRange(
+      year: 2025, now: day("2026-03-01"), timeZone: chicago)
+
+    XCTAssertEqual(range?.end, "2025-12-31")
+  }
+
+  func testNoRangeOnNewYearsDay() {
+    XCTAssertNil(
+      YearInWeatherService.dateRange(year: 2026, now: day("2026-01-01"), timeZone: chicago))
+  }
+
+  func testArchiveURLRequestsTheDailyFieldsInTheUsersUnits() throws {
+    let url = try XCTUnwrap(
+      YearInWeatherService.makeURL(
+        for: .oliveBranch, year: 2026, unit: .celsius, now: day("2026-12-15"), timeZone: chicago))
+    let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+    let items = Dictionary(
+      uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+
+    XCTAssertEqual(components.host, "archive-api.open-meteo.com")
+    XCTAssertEqual(items["start_date"], "2026-01-01")
+    XCTAssertEqual(items["temperature_unit"], "celsius")
+    XCTAssertEqual(items["precipitation_unit"], "mm")
+    XCTAssertTrue(items["daily"]?.contains("wind_gusts_10m_max") == true)
+  }
+
+  func testDecodesAnArchiveResponseWithNulls() throws {
+    let json = """
+      {
+        "timezone": "America/Chicago",
+        "daily": {
+          "time": ["2026-07-28", "2026-07-29"],
+          "temperature_2m_max": [101.2, null],
+          "temperature_2m_min": [78.0, null],
+          "precipitation_sum": [0.0, null],
+          "snowfall_sum": [0.0, null],
+          "wind_gusts_10m_max": [30.1, null]
+        }
+      }
+      """
+    let response = try JSONDecoder().decode(
+      YearInWeatherService.ArchiveResponse.self, from: Data(json.utf8))
+    let recap = try XCTUnwrap(
+      YearInWeatherService.recap(
+        from: response, year: 2026, locationName: "Memphis, TN", unit: .fahrenheit))
+
+    XCTAssertEqual(recap.hottest.value, 101.2, accuracy: 0.001)
+    XCTAssertEqual(recap.dayCount, 1)
+    XCTAssertEqual(recap.timeZone.identifier, "America/Chicago")
+  }
+
+  func testUnparseableDatesRejectTheWholeResponse() throws {
+    let json = """
+      {"timezone": "America/Chicago",
+       "daily": {"time": ["2026-07-28", "bad"], "temperature_2m_max": [90, 91],
+                 "temperature_2m_min": [70, 71]}}
+      """
+    let response = try JSONDecoder().decode(
+      YearInWeatherService.ArchiveResponse.self, from: Data(json.utf8))
+    XCTAssertNil(
+      YearInWeatherService.recap(
+        from: response, year: 2026, locationName: "Memphis, TN", unit: .fahrenheit))
+  }
+
+  // MARK: - Entry point
+
+  func testMoreHubTitleNamesTheCurrentYear() {
+    XCTAssertEqual(
+      MoreHubSheet.yearInWeatherTitle(
+        now: day("2026-12-15"), calendar: Calendar(identifier: .gregorian)),
+      "Your 2026 in weather")
+  }
+}

@@ -26,6 +26,7 @@ enum ShareAttribution {
     case radarExplanation = "share_radar"
     case stormReport = "share_storm_report"
     case stormPhoto = "share_storm_photo"
+    case yearInWeather = "share_year_in_weather"
   }
 
   static func appStoreURL(for surface: Surface) -> URL {
