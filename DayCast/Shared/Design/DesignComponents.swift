@@ -249,7 +249,9 @@ struct MoreHubSheet: View {
     .padding(DesignTokens.Layout.cardPadding)
   }
 
-  static func yearInWeatherTitle(now: Date = Date(), calendar: Calendar = .current) -> String {
+  static func yearInWeatherTitle(
+    now: Date = Date(), calendar: Calendar = Calendar(identifier: .gregorian)
+  ) -> String {
     "Your \(String(calendar.component(.year, from: now))) in weather"
   }
 

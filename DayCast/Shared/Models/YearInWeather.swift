@@ -180,9 +180,10 @@ extension YearInWeather {
   var snowfallUnitLabel: String { unit == .fahrenheit ? "in" : "cm" }
 
   func formatPrecipitation(_ value: Double) -> String {
-    unit == .fahrenheit
-      ? String(format: "%.1f in", value)
-      : "\(Int(value.rounded())) mm"
+    if unit == .fahrenheit { return String(format: "%.1f in", value) }
+    // Whole millimetres read cleanly for yearly totals, but would show a dry
+    // climate's wettest day as "0 mm".
+    return value < 10 ? String(format: "%.1f mm", value) : "\(Int(value.rounded())) mm"
   }
 
   func formatSnowfall(_ value: Double) -> String {

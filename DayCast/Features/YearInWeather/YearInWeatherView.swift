@@ -7,16 +7,20 @@ struct YearInWeatherView: View {
 
   @Environment(WeatherStore.self) private var store
   @State private var selectedLocationID: UUID?
-  @State private var recaps: [UUID: YearInWeather] = [:]
-  @State private var grokSummaries: [UUID: String] = [:]
-  @State private var isLoading = false
-  @State private var errorMessage: String?
-  @State private var isWritingSummary = false
-  @State private var summaryFailed = false
+  // Keyed by `cacheKey`: id plus coordinates, because the device-location entry
+  // keeps its id when it moves.
+  @State private var recaps: [String: YearInWeather] = [:]
+  @State private var grokSummaries: [String: String] = [:]
+  @State private var errors: [String: String] = [:]
+  @State private var loadingKey: String?
+  @State private var writingKeys: Set<String> = []
+  @State private var failedSummaryKeys: Set<String> = []
 
   private let year: Int
 
-  init(year: Int = Calendar.current.component(.year, from: Date())) {
+  /// Gregorian on purpose: the archive is addressed by Gregorian dates whatever
+  /// calendar the device uses.
+  init(year: Int = Calendar(identifier: .gregorian).component(.year, from: Date())) {
     self.year = year
   }
 
@@ -32,6 +36,10 @@ struct YearInWeatherView: View {
     locations.first { $0.id == selectedLocationID } ?? store.currentLocation ?? locations.first
   }
 
+  static func cacheKey(_ location: SavedLocation) -> String {
+    "\(location.id.uuidString)|\(location.latitude)|\(location.longitude)"
+  }
+
   private var canUseGrok: Bool {
     EntitlementChecker.canUseGrokAI(
       subscription: SubscriptionManager.shared,
@@ -43,7 +51,7 @@ struct YearInWeatherView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: DesignTokens.Layout.sectionSpacing) {
         header
-        if let location = selectedLocation, let recap = recaps[location.id] {
+        if let location = selectedLocation, let recap = recaps[Self.cacheKey(location)] {
           recordsPlate(recap)
           totalsPlate(recap)
           monthlyPlate(recap)
@@ -51,13 +59,13 @@ struct YearInWeatherView: View {
           Text("Daily history from Open-Meteo (ERA5 reanalysis), \(recap.rangeLabel).")
             .font(DesignTokens.Typography.caption())
             .foregroundStyle(DesignTokens.Palette.textTertiary)
-        } else if isLoading {
+        } else if let location = selectedLocation, loadingKey == Self.cacheKey(location) {
           ProgressView()
             .tint(DesignTokens.Palette.textSecondary)
             .frame(maxWidth: .infinity)
             .padding(.top, DesignTokens.Spacing.space48)
-        } else if let errorMessage {
-          errorPlate(errorMessage)
+        } else if let location = selectedLocation, let message = errors[Self.cacheKey(location)] {
+          errorPlate(message)
         }
       }
       .padding(.horizontal, DesignTokens.Layout.horizontalPadding)
@@ -72,7 +80,7 @@ struct YearInWeatherView: View {
         ToolbarItem(placement: .topBarTrailing) { cityMenu }
       }
     }
-    .task(id: selectedLocation?.id) { await loadSelected() }
+    .task(id: selectedLocation.map(Self.cacheKey)) { await loadSelected() }
     .preferredColorScheme(.dark)
     .accessibilityIdentifier(Self.accessibilityRoot)
   }
@@ -246,7 +254,9 @@ struct YearInWeatherView: View {
   }
 
   private func summaryPlate(_ recap: YearInWeather, location: SavedLocation) -> some View {
-    let summary = grokSummaries[location.id] ?? recap.localSummary
+    let key = Self.cacheKey(location)
+    let summary = grokSummaries[key] ?? recap.localSummary
+    let isWriting = writingKeys.contains(key)
     return VStack(alignment: .leading, spacing: DesignTokens.Spacing.space12) {
       Text("Your year in a few lines")
         .font(DesignTokens.Typography.subsection())
@@ -255,18 +265,18 @@ struct YearInWeatherView: View {
         .font(DesignTokens.Typography.body())
         .foregroundStyle(DesignTokens.Palette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
-      if summaryFailed {
+      if failedSummaryKeys.contains(key) {
         Text("Grok couldn't write this one, so here are the numbers.")
           .font(DesignTokens.Typography.caption())
           .foregroundStyle(DesignTokens.Palette.textTertiary)
       }
       HStack(spacing: DesignTokens.Spacing.space12) {
-        if canUseGrok && grokSummaries[location.id] == nil {
+        if canUseGrok && grokSummaries[key] == nil {
           Button {
             Task { await writeSummary(recap, location: location) }
           } label: {
             HStack(spacing: DesignTokens.Spacing.space8) {
-              if isWritingSummary {
+              if isWriting {
                 ProgressView().tint(DesignTokens.Palette.accent)
               } else {
                 Image(systemName: "sparkles")
@@ -278,7 +288,7 @@ struct YearInWeatherView: View {
           }
           .buttonStyle(.plain)
           .foregroundStyle(DesignTokens.Palette.accent)
-          .disabled(isWritingSummary)
+          .disabled(isWriting)
         }
         Spacer()
         ShareLink(item: recap.shareText(summary: summary)) {
@@ -313,36 +323,37 @@ struct YearInWeatherView: View {
   // MARK: - Loading
 
   private func loadSelected() async {
-    guard let location = selectedLocation, recaps[location.id] == nil else { return }
-    summaryFailed = false
-    isLoading = true
-    errorMessage = nil
-    defer { isLoading = false }
+    guard let location = selectedLocation else { return }
+    let key = Self.cacheKey(location)
+    guard recaps[key] == nil else { return }
+    loadingKey = key
+    errors[key] = nil
+    // A cancelled load for the previous city must not clear the next city's spinner.
+    defer { if loadingKey == key { loadingKey = nil } }
     do {
-      let recap = try await YearInWeatherService.fetch(
+      recaps[key] = try await YearInWeatherService.fetch(
         for: location, year: year, unit: store.temperatureUnit)
-      recaps[location.id] = recap
     } catch {
       // Switching cities cancels the old fetch; that is not an error to show.
       if Task.isCancelled { return }
       let friendly = OpenMeteoService.userFriendlyMessage(for: error)
-      errorMessage =
+      errors[key] =
         (error as? YearInWeatherService.FetchError)?.errorDescription
-        ?? (friendly.isEmpty
-          ? "Couldn't load this year's weather. Try again in a moment." : friendly)
+        ?? (friendly.isEmpty ? "Couldn't load this year's weather. Try again in a moment." : friendly)
     }
   }
 
   private func writeSummary(_ recap: YearInWeather, location: SavedLocation) async {
-    isWritingSummary = true
-    summaryFailed = false
-    defer { isWritingSummary = false }
+    let key = Self.cacheKey(location)
+    writingKeys.insert(key)
+    failedSummaryKeys.remove(key)
+    defer { writingKeys.remove(key) }
     do {
       let text = try await GrokAPIService.complete(
         messages: [
           GrokAPIMessage(
-            role: "system", content: GrokPrompts.yearInWeatherSystemPrompt(facts: recap.promptFacts)
-          ),
+            role: "system",
+            content: GrokPrompts.yearInWeatherSystemPrompt(facts: recap.promptFacts)),
           GrokAPIMessage(role: "user", content: GrokPrompts.yearInWeatherUserMessage),
         ],
         feature: .chat,
@@ -350,12 +361,12 @@ struct YearInWeatherView: View {
       )
       if let accepted = GrokContentFilter.acceptedText(text) {
         Haptic.notification(.success)
-        grokSummaries[location.id] = accepted
+        grokSummaries[key] = accepted
       } else {
-        summaryFailed = true
+        failedSummaryKeys.insert(key)
       }
     } catch {
-      summaryFailed = true
+      failedSummaryKeys.insert(key)
     }
   }
 }

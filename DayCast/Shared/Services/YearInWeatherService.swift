@@ -32,17 +32,17 @@ enum YearInWeatherService {
 
   static let archiveURL = URL(string: "https://archive-api.open-meteo.com/v1/archive")!
 
-  /// Jan 1 through yesterday of `year`, in the city's calendar. For a past year, the
-  /// whole year. Nil before Jan 2, when there is no full day to report yet.
+  /// Jan 1 through the device's today (or Dec 31 for a past year). The city's time
+  /// zone is only known from the response, so this deliberately asks for one day too
+  /// many for cities behind the device; `recap` then drops the city's unfinished day.
   static func dateRange(year: Int, now: Date, timeZone: TimeZone) -> (start: String, end: String)? {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = timeZone
     guard
       let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
-      let yearEnd = calendar.date(from: DateComponents(year: year, month: 12, day: 31)),
-      let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now))
+      let yearEnd = calendar.date(from: DateComponents(year: year, month: 12, day: 31))
     else { return nil }
-    let end = min(yearEnd, yesterday)
+    let end = min(yearEnd, calendar.startOfDay(for: now))
     guard end >= start else { return nil }
     let formatter = dayFormatter(timeZone: timeZone)
     return (formatter.string(from: start), formatter.string(from: end))
@@ -103,25 +103,34 @@ enum YearInWeatherService {
     from response: ArchiveResponse,
     year: Int,
     locationName: String,
-    unit: TemperatureUnit
+    unit: TemperatureUnit,
+    now: Date = Date()
   ) -> YearInWeather? {
     guard let daily = response.daily else { return nil }
     let timeZone = response.timezone.flatMap(TimeZone.init(identifier:)) ?? .current
     let formatter = dayFormatter(timeZone: timeZone)
-    let dates = daily.time.compactMap { formatter.date(from: $0) }
+    let parsed = daily.time.compactMap { formatter.date(from: $0) }
     // A date that fails to parse would shift every later value onto the wrong day.
-    guard dates.count == daily.time.count else { return nil }
+    guard parsed.count == daily.time.count else { return nil }
+
+    // Keep only days that have ended in the city itself.
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    let cityToday = calendar.startOfDay(for: now)
+    let kept = parsed.prefix { $0 < cityToday }.count
+    func trimmed(_ values: [Double?]?) -> [Double?] { Array((values ?? []).prefix(kept)) }
+
     return YearInWeather.build(
       year: year,
       locationName: locationName,
       unit: unit,
       timeZone: timeZone,
-      dates: dates,
-      highs: daily.temperature_2m_max ?? [],
-      lows: daily.temperature_2m_min ?? [],
-      precipitation: daily.precipitation_sum ?? [],
-      snowfall: daily.snowfall_sum ?? [],
-      gusts: daily.wind_gusts_10m_max ?? []
+      dates: Array(parsed.prefix(kept)),
+      highs: trimmed(daily.temperature_2m_max),
+      lows: trimmed(daily.temperature_2m_min),
+      precipitation: trimmed(daily.precipitation_sum),
+      snowfall: trimmed(daily.snowfall_sum),
+      gusts: trimmed(daily.wind_gusts_10m_max)
     )
   }
 

@@ -127,7 +127,9 @@ final class YearInWeatherTests: XCTestCase {
     XCTAssertEqual(recap.hotDays, 1)
     XCTAssertEqual(recap.freezingNights, 1)
     XCTAssertEqual(recap.wetDays, 1, "0.1 mm is below the 1 mm wet-day threshold")
-    XCTAssertEqual(recap.formatPrecipitation(recap.totalPrecipitation), "4 mm")
+    XCTAssertEqual(recap.formatPrecipitation(recap.totalPrecipitation), "4.1 mm")
+    XCTAssertEqual(recap.formatPrecipitation(0.3), "0.3 mm", "small metric amounts keep a decimal")
+    XCTAssertEqual(recap.formatPrecipitation(812.4), "812 mm")
     XCTAssertEqual(recap.formatSnowfall(recap.totalSnowfall), "1.2 cm")
   }
 
@@ -168,12 +170,13 @@ final class YearInWeatherTests: XCTestCase {
 
   // MARK: - Service
 
-  func testRangeRunsFromJanuaryFirstThroughYesterday() {
+  func testRangeRunsFromJanuaryFirstThroughTheDevicesToday() {
     let range = YearInWeatherService.dateRange(
       year: 2026, now: day("2026-12-15").addingTimeInterval(12 * 3600), timeZone: chicago)
 
     XCTAssertEqual(range?.start, "2026-01-01")
-    XCTAssertEqual(range?.end, "2026-12-14")
+    // One day long for cities behind the device; `recap` drops the unfinished day.
+    XCTAssertEqual(range?.end, "2026-12-15")
   }
 
   func testPastYearCoversTheWholeYear() {
@@ -183,9 +186,42 @@ final class YearInWeatherTests: XCTestCase {
     XCTAssertEqual(range?.end, "2025-12-31")
   }
 
-  func testNoRangeOnNewYearsDay() {
+  func testNewYearsDayAsksForJustThatDay() {
+    let range = YearInWeatherService.dateRange(
+      year: 2026, now: day("2026-01-01"), timeZone: chicago)
+    XCTAssertEqual(range?.start, "2026-01-01")
+    XCTAssertEqual(range?.end, "2026-01-01")
+  }
+
+  func testTheCitysUnfinishedDayIsDropped() throws {
+    let json = """
+      {"timezone": "America/Chicago",
+       "daily": {"time": ["2026-07-28", "2026-07-29"], "temperature_2m_max": [90, 99],
+                 "temperature_2m_min": [70, 75]}}
+      """
+    let response = try JSONDecoder().decode(
+      YearInWeatherService.ArchiveResponse.self, from: Data(json.utf8))
+    let recap = try XCTUnwrap(
+      YearInWeatherService.recap(
+        from: response, year: 2026, locationName: "Memphis, TN", unit: .fahrenheit,
+        now: day("2026-07-29").addingTimeInterval(12 * 3600)))
+
+    XCTAssertEqual(recap.dayCount, 1)
+    XCTAssertEqual(recap.hottest.value, 90)
+  }
+
+  func testOnlyTheUnfinishedDayMeansNoRecap() throws {
+    let json = """
+      {"timezone": "America/Chicago",
+       "daily": {"time": ["2026-01-01"], "temperature_2m_max": [40],
+                 "temperature_2m_min": [30]}}
+      """
+    let response = try JSONDecoder().decode(
+      YearInWeatherService.ArchiveResponse.self, from: Data(json.utf8))
     XCTAssertNil(
-      YearInWeatherService.dateRange(year: 2026, now: day("2026-01-01"), timeZone: chicago))
+      YearInWeatherService.recap(
+        from: response, year: 2026, locationName: "Memphis, TN", unit: .fahrenheit,
+        now: day("2026-01-01").addingTimeInterval(12 * 3600)))
   }
 
   func testArchiveURLRequestsTheDailyFieldsInTheUsersUnits() throws {
