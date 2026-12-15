@@ -333,6 +333,16 @@ struct SettingsView: View {
         settingsChevronRow(title: "Trip planner", icon: "airplane.departure")
       }
       .buttonStyle(.plain)
+      SettingsDivider()
+      // iPad has no More sheet (regular width hides the compact tab bar), so the
+      // recap needs an entry here too.
+      NavigationLink {
+        YearInWeatherView()
+      } label: {
+        settingsChevronRow(
+          title: MoreHubSheet.yearInWeatherTitle(), icon: "calendar.badge.clock")
+      }
+      .buttonStyle(.plain)
     }
   }
 

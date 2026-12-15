@@ -147,6 +147,9 @@ struct SettingsDivider: View {
 struct MoreHubSheet: View {
   @Environment(WeatherStore.self) private var store
   @Environment(\.dismiss) private var dismiss
+  /// The recap is a full page, so opening it lifts the sheet to full height.
+  @Binding var detent: PresentationDetent
+  @State private var showsYearInWeather = false
 
   var body: some View {
     NavigationStack {
@@ -158,21 +161,36 @@ struct MoreHubSheet: View {
             .padding(.top, DesignTokens.Spacing.space16)
             .padding(.bottom, DesignTokens.Spacing.space16)
 
-          SettingsGroupCard {
-            ForEach(Array(WeatherStore.Tab.moreHub.enumerated()), id: \.element.id) { index, tab in
-              if index > 0 { SettingsDivider() }
+          VStack(spacing: DesignTokens.Layout.sectionSpacing) {
+            SettingsGroupCard {
+              ForEach(Array(WeatherStore.Tab.moreHub.enumerated()), id: \.element.id) { index, tab in
+                if index > 0 { SettingsDivider() }
+                SettingsNavigationRow(
+                  title: moreTitle(for: tab),
+                  subtitle: moreSubtitle(for: tab),
+                  icon: tab.icon,
+                  tint: moreTint(for: tab)
+                ) {
+                  Haptic.selection()
+                  store.selectedTab = tab
+                  dismiss()
+                }
+                .accessibilityAddTraits(store.selectedTab == tab ? .isSelected : [])
+                .accessibilityIdentifier(DayCastAccessibility.MoreHub.row(tab))
+              }
+            }
+            SettingsGroupCard {
               SettingsNavigationRow(
-                title: moreTitle(for: tab),
-                subtitle: moreSubtitle(for: tab),
-                icon: tab.icon,
-                tint: moreTint(for: tab)
+                title: Self.yearInWeatherTitle(),
+                subtitle: "Records, totals and a shareable recap",
+                icon: "calendar.badge.clock",
+                tint: DesignTokens.Palette.accentWarm
               ) {
                 Haptic.selection()
-                store.selectedTab = tab
-                dismiss()
+                detent = .large
+                showsYearInWeather = true
               }
-              .accessibilityAddTraits(store.selectedTab == tab ? .isSelected : [])
-              .accessibilityIdentifier(DayCastAccessibility.MoreHub.row(tab))
+              .accessibilityIdentifier(DayCastAccessibility.MoreHub.yearInWeather)
             }
           }
           .weatherStageSheet()
@@ -188,6 +206,9 @@ struct MoreHubSheet: View {
               timeZone: store.displayedWeather?.locationTimeZone ?? .current
             )
         )
+      }
+      .navigationDestination(isPresented: $showsYearInWeather) {
+        YearInWeatherView()
       }
       .navigationTitle("More")
       .navigationBarTitleDisplayMode(.inline)
@@ -226,6 +247,12 @@ struct MoreHubSheet: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(DesignTokens.Layout.cardPadding)
+  }
+
+  static func yearInWeatherTitle(
+    now: Date = Date(), calendar: Calendar = Calendar(identifier: .gregorian)
+  ) -> String {
+    "Your \(String(calendar.component(.year, from: now))) in weather"
   }
 
   private func moreTitle(for tab: WeatherStore.Tab) -> String {

@@ -25,7 +25,7 @@ struct MainTabView: View {
         }
       }
       .sheet(isPresented: $showMoreHub) {
-        MoreHubSheet()
+        MoreHubSheet(detent: $moreHubDetent)
           .presentationDetents(
             MoreHubPresentation.availableDetents, selection: $moreHubDetent)
       }
