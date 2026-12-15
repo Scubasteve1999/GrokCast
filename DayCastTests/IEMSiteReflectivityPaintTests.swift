@@ -6,7 +6,7 @@ import XCTest
 @testable import DayCast
 
 final class IEMSiteReflectivityPaintTests: XCTestCase {
-  func testProcessesOnlyIEMN0BTileURLs() {
+  func testProcessesOnlyIEMReflectivityTileURLs() {
     XCTAssertTrue(
       IEMSiteReflectivityPaint.shouldProcess(
         url:
@@ -17,14 +17,53 @@ final class IEMSiteReflectivityPaintTests: XCTestCase {
         url:
           "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::TWX-N0S-202608211620/8/59/97.png"
       ))
+    XCTAssertTrue(IEMSiteReflectivityPaint.shouldProcess(url: compositeURL))
     XCTAssertFalse(
       IEMSiteReflectivityPaint.shouldProcess(
         url:
-          "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-202608211620/5/7/12.png"
+          "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/hrrr::REFD-F0660-202610180400/5/7/12.png"
       ))
     XCTAssertFalse(
       IEMSiteReflectivityPaint.shouldProcess(
         url: "https://api.mapbox.com/v4/mapbox.satellite/8/59/97.webp"))
+  }
+
+  func testOnlyTheCompositeKeepsLightRain() {
+    XCTAssertTrue(IEMSiteReflectivityPaint.isNationalComposite(url: compositeURL))
+    XCTAssertFalse(
+      IEMSiteReflectivityPaint.isNationalComposite(
+        url:
+          "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::NQA-N0B-202608211620/8/64/101.png"
+      ))
+  }
+
+  func testCompositeDropsClearAirSpeckleButKeepsLightRain() {
+    let width = 12
+    let height = 12
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    func set(_ x: Int, _ y: Int, _ rgb: (UInt8, UInt8, UInt8)) {
+      let o = (y * width + x) * 4
+      (pixels[o], pixels[o + 1], pixels[o + 2], pixels[o + 3]) = (rgb.0, rgb.1, rgb.2, 255)
+    }
+    // Memphis clear-air speckle from the live composite: khaki and slate.
+    for x in 0..<width { set(x, 0, x % 2 == 0 ? (0xB0, 0xB6, 0xB4) : (0x57, 0x6D, 0xA4)) }
+    // A green-only patch of light rain, and one stray green gate.
+    for y in 4..<8 { for x in 2..<6 { set(x, y, (0x11, 0xD5, 0x18)) } }
+    set(10, 10, (0x11, 0xD5, 0x18))
+    let png = makePNG(width: width, height: height, rgba: pixels)
+
+    func alpha(_ rgba: [UInt8], _ x: Int, _ y: Int) -> UInt8 { rgba[(y * width + x) * 4 + 3] }
+    let national = readRGBA(
+      png: IEMSiteReflectivityPaint.keyClutter(in: png, keepsLightRain: true),
+      width: width, height: height)
+    for x in 0..<width { XCTAssertEqual(alpha(national, x, 0), 0) }
+    for y in 4..<8 { for x in 2..<6 { XCTAssertEqual(alpha(national, x, y), 255) } }
+    XCTAssertEqual(alpha(national, 10, 10), 0)
+
+    // Single-site keeps its 25 dBZ floor.
+    let site = readRGBA(
+      png: IEMSiteReflectivityPaint.keyClutter(in: png), width: width, height: height)
+    XCTAssertEqual(alpha(site, 3, 5), 0)
   }
 
   func testKeysCyanBlueAndDustyClearAirKeepsPrecip() {
@@ -355,6 +394,9 @@ final class IEMSiteReflectivityPaintTests: XCTestCase {
       IEMSiteReflectivityPaint.organizedPrecipPixelCount(in: wetPNG), 6)
     XCTAssertTrue(IEMSiteReflectivityPaint.hasOrganizedPrecip(in: wetPNG, minPixels: 6))
   }
+
+  private let compositeURL =
+    "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-202608211620/5/7/12.png"
 
   private func clutter(_ r: UInt8, _ g: UInt8, _ b: UInt8) -> Bool {
     IEMSiteReflectivityPaint.isClutterStop(red: r, green: g, blue: b, alpha: 255)

@@ -51,7 +51,13 @@ enum IEMSiteReflectivityPaint {
   static let organizedPrecipMinPixels = 40
 
   static func shouldProcess(url: String) -> Bool {
-    url.contains("ridge::") && url.contains("-N0B-")
+    (url.contains("ridge::") && url.contains("-N0B-")) || isNationalComposite(url: url)
+  }
+
+  /// CONUS composite tiles (Today's preview and National without MapsGL). National
+  /// radar paints from 15 dBZ, so its light rain must survive the 25 dBZ Site floor.
+  static func isNationalComposite(url: String) -> Bool {
+    url.contains("ridge::USCOMP-N0Q-")
   }
 
   static func organizedPrecipPixelCount(in png: Data) -> Int {
@@ -102,9 +108,10 @@ enum IEMSiteReflectivityPaint {
   }
 
   /// True when the baked N0B color is clear-air / cyan-blue clutter, not precip.
-  static func isClutterStop(red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8)
-    -> Bool
-  {
+  /// `keepsLightRain` keeps 15–20 dBZ green, for the National floor.
+  static func isClutterStop(
+    red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8, keepsLightRain: Bool = false
+  ) -> Bool {
     if alpha == 0 { return false }
     let (hue, sat, val) = hsv(red: red, green: green, blue: blue)
     // Near-white 70 dBZ cores (sat near 0, val high).
@@ -117,13 +124,15 @@ enum IEMSiteReflectivityPaint {
     if hue < 70 || hue >= 340 { return false }
     // Dark 25 dBZ `#009000` (hue 120, val ~56). Light 15–20 lime is clutter.
     if hue >= 70 && hue < precipHueEnd {
-      return val >= lightPrecipGreenMinValue
+      return !keepsLightRain && val >= lightPrecipGreenMinValue
     }
     // Remaining: cyan / blue / slate (NWS 0–10 dBZ + clear-air).
     return true
   }
 
-  static func keyClutter(in png: Data) -> Data {
+  /// `keepsLightRain` is for the National composite: only echoes under 15 dBZ and
+  /// isolated gates drop. The bloom passes are tuned for one radar and eat real light rain.
+  static func keyClutter(in png: Data, keepsLightRain: Bool = false) -> Data {
     guard let source = CGImageSourceCreateWithData(png as CFData, nil),
       let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
     else { return png }
@@ -165,15 +174,19 @@ enum IEMSiteReflectivityPaint {
         let b = buffer[o + 2]
         let a = buffer[o + 3]
         if a == 0 { continue }
-        if isClutterStop(red: r, green: g, blue: b, alpha: a) {
+        if isClutterStop(
+          red: r, green: g, blue: b, alpha: a, keepsLightRain: keepsLightRain)
+        {
           clutter[i] = 1
         } else {
           keep[i] = 1
         }
       }
 
-      eatClearAirBloom(
-        keep: &keep, clutter: &clutter, width: width, height: height)
+      if !keepsLightRain {
+        eatClearAirBloom(
+          keep: &keep, clutter: &clutter, width: width, height: height)
+      }
 
       var filtered = keep
       if width >= 2 && height >= 2 {
@@ -199,9 +212,11 @@ enum IEMSiteReflectivityPaint {
         }
       }
 
-      dropBloomCoresWithoutStorm(
-        filtered: &filtered, buffer: buffer, width: width, height: height,
-        bytesPerPixel: bytesPerPixel)
+      if !keepsLightRain {
+        dropBloomCoresWithoutStorm(
+          filtered: &filtered, buffer: buffer, width: width, height: height,
+          bytesPerPixel: bytesPerPixel)
+      }
 
       for i in 0..<count where filtered[i] == 0 {
         let o = i * bytesPerPixel
@@ -211,8 +226,10 @@ enum IEMSiteReflectivityPaint {
         buffer[o + 3] = 0
       }
 
-      refineOverzoomedGates(
-        buffer: buffer, width: width, height: height, bytesPerPixel: bytesPerPixel)
+      if !keepsLightRain {
+        refineOverzoomedGates(
+          buffer: buffer, width: width, height: height, bytesPerPixel: bytesPerPixel)
+      }
 
       guard let outImage = context.makeImage() else { return png }
       let destData = NSMutableData()
