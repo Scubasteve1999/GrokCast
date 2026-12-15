@@ -61,10 +61,15 @@ extension YearInWeather {
     unit == .fahrenheit ? 32 : 0
   }
 
-  /// 0.01 in is the smallest amount gauges record; 0.2 mm is the metric equivalent
-  /// that ignores model drizzle noise.
+  /// Reanalysis smears light drizzle across many days, so the 0.01 in gauge minimum
+  /// counts roughly half the year as wet. 0.04 in (1 mm) counts days that felt wet.
   static func wetDayThreshold(for unit: TemperatureUnit) -> Double {
-    unit == .fahrenheit ? 0.01 : 0.2
+    unit == .fahrenheit ? 0.04 : 1
+  }
+
+  /// "0.04 in" / "1 mm", for the label under the wet-day count.
+  var wetDayThresholdLabel: String {
+    unit == .fahrenheit ? "0.04 in" : "1 mm"
   }
 
   /// Builds the recap from parallel daily arrays. Missing (null) values are skipped,
@@ -216,19 +221,21 @@ extension YearInWeather {
     return symbols.indices.contains(month - 1) ? symbols[month - 1] : ""
   }
 
-  /// Two plain sentences from the numbers alone. Used when Grok is unavailable
+  /// Two or three plain sentences from the numbers alone. Used when Grok is unavailable
   /// and as the fallback when Grok returns nothing usable.
   var localSummary: String {
     var sentences: [String] = []
     sentences.append(
       "\(locationName) peaked at \(unit.format(hottest.value)) on \(dayLabel(hottest.date)) "
         + "and dropped to \(unit.format(coldest.value)) on \(dayLabel(coldest.date)).")
-    var wet = "\(formatPrecipitation(totalPrecipitation)) of rain and snow fell"
-    wet += wetDays == 1 ? " on 1 day" : " across \(wetDays) days"
+    // Precipitation is melted water; snowfall is depth. Keep them in separate
+    // sentences so the snow never reads as part of the precipitation total.
+    sentences.append(
+      "\(formatPrecipitation(totalPrecipitation)) of precipitation fell, "
+        + (wetDays == 1 ? "with 1 wet day." : "with \(wetDays) wet days."))
     if totalSnowfall >= (unit == .fahrenheit ? 0.1 : 0.3) {
-      wet += ", including \(formatSnowfall(totalSnowfall)) of snow"
+      sentences.append("Snowfall added up to \(formatSnowfall(totalSnowfall)).")
     }
-    sentences.append(wet + ".")
     return sentences.joined(separator: " ")
   }
 
@@ -242,7 +249,7 @@ extension YearInWeather {
       "Average high / low: \(unit.format(averageHigh)) / \(unit.format(averageLow))",
       "Days at or above \(unit.format(Self.hotThreshold(for: unit))): \(hotDays)",
       "Nights at or below \(unit.format(Self.freezeThreshold(for: unit))): \(freezingNights)",
-      "Total precipitation: \(formatPrecipitation(totalPrecipitation)) over \(wetDays) wet days",
+      "Total precipitation: \(formatPrecipitation(totalPrecipitation)) over \(wetDays) wet days (\(wetDayThresholdLabel) or more)",
       "Total snowfall: \(formatSnowfall(totalSnowfall))",
     ]
     if let wettest {

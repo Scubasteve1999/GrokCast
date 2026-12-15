@@ -151,7 +151,7 @@ struct YearInWeatherView: View {
       HStack(alignment: .top, spacing: DesignTokens.Spacing.space16) {
         stat(
           label: "Precipitation", value: recap.formatPrecipitation(recap.totalPrecipitation),
-          support: "\(recap.wetDays) wet days")
+          support: "\(recap.wetDays) days with \(recap.wetDayThresholdLabel)+")
         stat(
           label: "Snow", value: recap.formatSnowfall(recap.totalSnowfall),
           support: "Total")

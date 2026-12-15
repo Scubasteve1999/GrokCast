@@ -46,8 +46,24 @@ final class YearInWeatherTests: XCTestCase {
   }
 
   func testTraceAmountsDoNotCountAsWetDays() {
-    // 0.005 in is below the 0.01 in gauge minimum.
+    // 0.005 in is drizzle, below the 0.04 in wet-day threshold.
     XCTAssertEqual(sampleRecap().wetDays, 2)
+  }
+
+  func testWetDayStartsAtFourHundredthsOfAnInch() {
+    let recap = YearInWeather.build(
+      year: 2026,
+      locationName: "Memphis, TN",
+      unit: .fahrenheit,
+      timeZone: chicago,
+      dates: [day("2026-03-01"), day("2026-03-02")],
+      highs: [60, 61],
+      lows: [40, 41],
+      precipitation: [0.03, 0.04],
+      snowfall: [0, 0],
+      gusts: [10, 10]
+    )
+    XCTAssertEqual(recap?.wetDays, 1)
   }
 
   func testMonthlyHighsAverageOnlyMonthsWithData() {
@@ -110,7 +126,7 @@ final class YearInWeatherTests: XCTestCase {
 
     XCTAssertEqual(recap.hotDays, 1)
     XCTAssertEqual(recap.freezingNights, 1)
-    XCTAssertEqual(recap.wetDays, 1, "0.1 mm is below the 0.2 mm wet-day threshold")
+    XCTAssertEqual(recap.wetDays, 1, "0.1 mm is below the 1 mm wet-day threshold")
     XCTAssertEqual(recap.formatPrecipitation(recap.totalPrecipitation), "4 mm")
     XCTAssertEqual(recap.formatSnowfall(recap.totalSnowfall), "1.2 cm")
   }
@@ -129,8 +145,9 @@ final class YearInWeatherTests: XCTestCase {
     XCTAssertTrue(summary.contains("101°F on Jul 28"), summary)
     XCTAssertTrue(summary.contains("14°F on Jan 21"), summary)
     XCTAssertTrue(summary.contains("1.7 in"), summary)
-    XCTAssertTrue(summary.contains("2 days"), summary)
-    XCTAssertTrue(summary.contains("0.5 in of snow"), summary)
+    XCTAssertTrue(summary.contains("2 wet days"), summary)
+    XCTAssertTrue(summary.contains("Snowfall added up to 0.5 in."), summary)
+    XCTAssertFalse(summary.contains("including"), "snow depth is not part of the precipitation total")
   }
 
   func testPromptFactsCarryEveryNumberGrokMayQuote() {

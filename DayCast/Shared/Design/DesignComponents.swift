@@ -103,46 +103,34 @@ struct SettingsNavigationRow: View {
 
   var body: some View {
     Button(action: action) {
-      SettingsNavigationRowLabel(title: title, subtitle: subtitle, icon: icon, tint: tint)
+      HStack(spacing: DesignTokens.Spacing.space12) {
+        Image(systemName: icon)
+          .font(DesignTokens.Typography.symbol(16))
+          .foregroundStyle(tint)
+          .frame(width: 24)
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.space2) {
+          Text(title)
+            .font(DesignTokens.Typography.body())
+            .foregroundStyle(DesignTokens.Palette.textPrimary)
+          if let subtitle {
+            Text(subtitle)
+              .font(DesignTokens.Typography.caption())
+              .foregroundStyle(DesignTokens.Palette.textSecondary)
+          }
+        }
+        Spacer()
+        Image(systemName: "chevron.right")
+          .font(DesignTokens.Typography.caption())
+          .foregroundStyle(DesignTokens.Palette.textTertiary)
+      }
+      .padding(.horizontal, DesignTokens.Spacing.space16)
+      .padding(.vertical, DesignTokens.Spacing.space8)
+      .frame(minHeight: DesignTokens.Layout.minHitTarget)
+      // Without this the Spacer between the title and the chevron is dead to
+      // taps, so only the text and icons themselves are hittable.
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-  }
-}
-
-/// Row content shared by `SettingsNavigationRow` (button) and `NavigationLink` rows.
-struct SettingsNavigationRowLabel: View {
-  let title: String
-  let subtitle: String?
-  let icon: String
-  var tint: Color = DesignTokens.Palette.accent
-
-  var body: some View {
-    HStack(spacing: DesignTokens.Spacing.space12) {
-      Image(systemName: icon)
-        .font(DesignTokens.Typography.symbol(16))
-        .foregroundStyle(tint)
-        .frame(width: 24)
-      VStack(alignment: .leading, spacing: DesignTokens.Spacing.space2) {
-        Text(title)
-          .font(DesignTokens.Typography.body())
-          .foregroundStyle(DesignTokens.Palette.textPrimary)
-        if let subtitle {
-          Text(subtitle)
-            .font(DesignTokens.Typography.caption())
-            .foregroundStyle(DesignTokens.Palette.textSecondary)
-        }
-      }
-      Spacer()
-      Image(systemName: "chevron.right")
-        .font(DesignTokens.Typography.caption())
-        .foregroundStyle(DesignTokens.Palette.textTertiary)
-    }
-    .padding(.horizontal, DesignTokens.Spacing.space16)
-    .padding(.vertical, DesignTokens.Spacing.space8)
-    .frame(minHeight: DesignTokens.Layout.minHitTarget)
-    // Without this the Spacer between the title and the chevron is dead to
-    // taps, so only the text and icons themselves are hittable.
-    .contentShape(Rectangle())
   }
 }
 
@@ -159,6 +147,9 @@ struct SettingsDivider: View {
 struct MoreHubSheet: View {
   @Environment(WeatherStore.self) private var store
   @Environment(\.dismiss) private var dismiss
+  /// The recap is a full page, so opening it lifts the sheet to full height.
+  @Binding var detent: PresentationDetent
+  @State private var showsYearInWeather = false
 
   var body: some View {
     NavigationStack {
@@ -189,17 +180,16 @@ struct MoreHubSheet: View {
               }
             }
             SettingsGroupCard {
-              NavigationLink {
-                YearInWeatherView()
-              } label: {
-                SettingsNavigationRowLabel(
-                  title: Self.yearInWeatherTitle(),
-                  subtitle: "Records, totals and a shareable recap",
-                  icon: "calendar.badge.clock",
-                  tint: DesignTokens.Palette.accentWarm
-                )
+              SettingsNavigationRow(
+                title: Self.yearInWeatherTitle(),
+                subtitle: "Records, totals and a shareable recap",
+                icon: "calendar.badge.clock",
+                tint: DesignTokens.Palette.accentWarm
+              ) {
+                Haptic.selection()
+                detent = .large
+                showsYearInWeather = true
               }
-              .buttonStyle(.plain)
               .accessibilityIdentifier(DayCastAccessibility.MoreHub.yearInWeather)
             }
           }
@@ -216,6 +206,9 @@ struct MoreHubSheet: View {
               timeZone: store.displayedWeather?.locationTimeZone ?? .current
             )
         )
+      }
+      .navigationDestination(isPresented: $showsYearInWeather) {
+        YearInWeatherView()
       }
       .navigationTitle("More")
       .navigationBarTitleDisplayMode(.inline)
