@@ -147,6 +147,7 @@ final class GrokAIViewModel {
     generationTask = Task { @MainActor [weak self] in
       guard let self else { return }
       var tokenCount = 0
+      var failureMessage: String?
       do {
         // Use streaming for progressive token display
         for try await token in try GrokAPIService.stream(
@@ -158,18 +159,13 @@ final class GrokAIViewModel {
         }
       } catch {
         if !(error is CancellationError) {
-          self.errorMessage = error.localizedDescription
+          failureMessage = error.localizedDescription
         }
       }
       // A newer generation replaced this one — don't touch shared state it now owns.
       guard self.activeGenerationID == generationID else { return }
       self.isStreaming = false
-
-      if !self.skyCheckStreamRaw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-        self.commitFinishedSkyCheckReply(self.skyCheckStreamRaw, asPhotoTurn: false)
-      } else if !Task.isCancelled && self.generationWasCancelled == false {
-        self.errorMessage = "AI returned an empty response. Check your connection and try again."
-      }
+      self.finishSkyCheckStream(failureMessage: failureMessage, asPhotoTurn: false)
       self.generationTask = nil
     }
     await generationTask?.value
@@ -231,6 +227,7 @@ final class GrokAIViewModel {
     activeGenerationID = generationID
     generationTask = Task { @MainActor [weak self] in
       guard let self else { return }
+      var failureMessage: String?
       do {
         for try await token in try GrokAPIService.streamStormPhoto(
           imageData: imageData,
@@ -248,18 +245,13 @@ final class GrokAIViewModel {
         }
       } catch {
         if !(error is CancellationError) {
-          self.errorMessage = self.userFriendlyStormError(for: error)
+          failureMessage = self.userFriendlyStormError(for: error)
         }
       }
       // A newer generation replaced this one — don't touch shared state it now owns.
       guard self.activeGenerationID == generationID else { return }
       self.isStreaming = false
-      if !self.skyCheckStreamRaw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-        self.commitFinishedSkyCheckReply(self.skyCheckStreamRaw, asPhotoTurn: true)
-      } else if !Task.isCancelled && self.generationWasCancelled == false {
-        self.responseText = ""
-        self.errorMessage = SkyCheckDeskCopy.emptyReply
-      }
+      self.finishSkyCheckStream(failureMessage: failureMessage, asPhotoTurn: true)
       self.stormAnalysisMode = false
       self.generationTask = nil
     }
@@ -306,6 +298,25 @@ final class GrokAIViewModel {
     skyCheckStreamRaw = ""
     skyCheckScreenedCount = 0
     skyCheckStreamBlocked = false
+  }
+
+  /// Ends a Sky Check stream: keeps whatever text arrived and shows why it failed.
+  /// "Empty reply" is only for a stream that finished without an error.
+  func finishSkyCheckStream(failureMessage: String?, asPhotoTurn: Bool) {
+    let isEmpty = skyCheckStreamRaw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    if !isEmpty {
+      commitFinishedSkyCheckReply(skyCheckStreamRaw, asPhotoTurn: asPhotoTurn)
+    }
+    // The user stopped this one; there is nothing to report.
+    guard !Task.isCancelled && !generationWasCancelled else { return }
+    if let failureMessage {
+      errorMessage = failureMessage
+    } else if isEmpty {
+      errorMessage =
+        asPhotoTurn
+        ? SkyCheckDeskCopy.emptyReply
+        : "AI returned an empty response. Check your connection and try again."
+    }
   }
 
   /// After a finished Sky Check stream. Screens, then commits. Never writes blocked raw.
@@ -408,6 +419,11 @@ final class GrokAIViewModel {
 
     if let apiError = error as? GrokAPIServiceError {
       return apiError.errorDescription ?? SkyCheckDeskCopy.checkFailed
+    }
+
+    // Thrown before the request is sent: daily limit, subscription still loading, no access.
+    if let accessError = error as? GrokAPIError {
+      return accessError.errorDescription ?? SkyCheckDeskCopy.checkFailed
     }
 
     return SkyCheckDeskCopy.checkFailed

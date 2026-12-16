@@ -140,6 +140,65 @@ final class SkyCheckReplyCommitTests: XCTestCase {
     XCTAssertNil(viewModel.errorMessage)
   }
 
+  func testFailedChatShowsTheRealErrorNotEmptyReply() async {
+    let viewModel = makeViewModel()
+    await viewModel.waitForHistoryLoad()
+    viewModel.finishSkyCheckStream(failureMessage: "AI limit reached", asPhotoTurn: false)
+
+    XCTAssertEqual(viewModel.errorMessage, "AI limit reached")
+    XCTAssertTrue(viewModel.conversationHistory.isEmpty)
+  }
+
+  func testFailedPhotoCheckShowsTheRealErrorNotEmptyReply() async {
+    let viewModel = makeViewModel()
+    await viewModel.waitForHistoryLoad()
+    viewModel.finishSkyCheckStream(failureMessage: "AI limit reached", asPhotoTurn: true)
+
+    XCTAssertEqual(viewModel.errorMessage, "AI limit reached")
+    XCTAssertTrue(viewModel.conversationHistory.isEmpty)
+  }
+
+  func testEmptyReplyWithoutAFailureStillSaysEmpty() async {
+    let chat = makeViewModel()
+    await chat.waitForHistoryLoad()
+    chat.finishSkyCheckStream(failureMessage: nil, asPhotoTurn: false)
+    XCTAssertEqual(
+      chat.errorMessage, "AI returned an empty response. Check your connection and try again.")
+
+    let photo = makeViewModel()
+    await photo.waitForHistoryLoad()
+    photo.finishSkyCheckStream(failureMessage: nil, asPhotoTurn: true)
+    XCTAssertEqual(photo.errorMessage, SkyCheckDeskCopy.emptyReply)
+  }
+
+  func testPartialReplyIsKeptAndItsFailureShown() async {
+    let viewModel = makeViewModel()
+    await viewModel.waitForHistoryLoad()
+    viewModel.appendSkyCheckStreamToken("Dry until 9 PM.")
+    viewModel.finishSkyCheckStream(failureMessage: "Connection lost", asPhotoTurn: false)
+
+    XCTAssertEqual(viewModel.conversationHistory.last?.content, "Dry until 9 PM.")
+    XCTAssertEqual(viewModel.errorMessage, "Connection lost")
+  }
+
+  func testStoppedGenerationShowsNoError() async {
+    let viewModel = makeViewModel()
+    await viewModel.waitForHistoryLoad()
+    viewModel.stopGeneration()
+    viewModel.finishSkyCheckStream(failureMessage: "Connection lost", asPhotoTurn: false)
+    XCTAssertNil(viewModel.errorMessage)
+  }
+
+  func testPhotoCheckNamesLimitAndSubscriptionErrors() {
+    let viewModel = makeViewModel()
+    XCTAssertEqual(
+      viewModel.userFriendlyStormError(for: GrokAPIError.dailyLimitReached(resetsAt: nil)),
+      "AI limit reached for today.")
+    XCTAssertEqual(
+      viewModel.userFriendlyStormError(for: GrokAPIError.entitlementUnavailable),
+      "Verifying your subscription — try again in a moment.")
+  }
+
   func testPublicPhotoCTAStaysCheckThisSky() {
     XCTAssertEqual(SkyCheckDeskCopy.photoCTA, "Check this sky")
   }
