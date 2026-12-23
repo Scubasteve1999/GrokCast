@@ -115,12 +115,43 @@ enum TodaySummaryLine {
   static let likelyChance = 50
   static let dryMaxChance = 20
   static let lookaheadHours = 12
+  /// What the Next 2 Hours line covers. Inside it, that line owns the clock.
+  static let nowcastReach: TimeInterval = 2 * 3_600
+
+  /// The forecast precip the line names, before the nowcast has its say.
+  struct Precip: Equatable {
+    let noun: String
+    let odds: String
+    let when: String
+    let start: Date
+
+    /// Rain in the nowcast comes first, so this line and Next 2 Hours tell one story.
+    func line(nowcast: MinutecastSummary?, now: Date) -> String {
+      let plain = "\(noun) \(odds) \(when)"
+      guard let rain = TodaySummaryLine.rainTiming(nowcast) else { return plain }
+      if start <= now.addingTimeInterval(TodaySummaryLine.nowcastReach) {
+        return "\(noun) likely \(rain)"
+      }
+      let later = noun == "Rain" ? "more" : "then \(noun.lowercased())"
+      return "Rain \(rain), \(later) \(odds) \(when)"
+    }
+  }
+
+  /// "now" or "soon" when the Next 2 Hours line has rain, else nil.
+  private static func rainTiming(_ nowcast: MinutecastSummary?) -> String? {
+    switch nowcast?.kind {
+    case .ongoing, .stoppingSoon: return "now"
+    case .startsSoon: return "soon"
+    case .clear, nil: return nil
+    }
+  }
 
   static func sentence(
     warningEvent: String?,
     refs: RefsAgreementPayload?,
     ensembleDisagrees: Bool = false,
     winter: WinterPrecipOutlook? = nil,
+    nowcast: MinutecastSummary? = nil,
     hourly: [HourlyForecast],
     now: Date = Date(),
     timeZone: TimeZone
@@ -131,7 +162,7 @@ enum TodaySummaryLine {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = timeZone
     if let winter, let first = winter.firstWetHour,
-      let line = winter.summary(now: now, calendar: calendar)
+      let line = winter.summary(now: now, calendar: calendar)?.line(nowcast: nowcast, now: now)
     {
       // Same hour as the strip. REFS only adds whether the models back it up.
       if ensembleDisagrees { return "\(line) · timing not locked" }
@@ -145,9 +176,13 @@ enum TodaySummaryLine {
         let range = RefsAgreementCopy.windowPhrase(window, timeZone: timeZone)
         // Never say "agree" while the honesty strip below says the models disagree.
         let phrase = ensembleDisagrees ? "timing not locked" : agreementPhrase(refs)
-        return "Rain likely \(range) · \(phrase)"
+        let precip = Precip(noun: "Rain", odds: "likely", when: range, start: window.startLocal)
+        // An open window already covers the nowcast, so its range stays.
+        let line = precip.line(nowcast: window.startLocal <= now ? nil : nowcast, now: now)
+        return "\(line) · \(phrase)"
       }
       if refs.agreementTier == .dryConsensus, !ensembleDisagrees {
+        if let rain = rainTiming(nowcast) { return "Rain \(rain), then low rain chance" }
         return "Staying dry · models agree"
       }
     }
@@ -158,9 +193,12 @@ enum TodaySummaryLine {
     if let wet = upcoming.first(where: { $0.precipChance >= likelyChance }) {
       let noun = (wet.snowfall ?? 0) > 0 ? "Snow" : "Rain"
       let suffix = ensembleDisagrees ? " · timing not locked" : ""
-      if wet.time <= now { return "\(noun) likely now\(suffix)" }
-      return "\(noun) likely around \(RefsAgreement.hourLabel(wet.time, timeZone: timeZone))\(suffix)"
+      let when =
+        wet.time <= now ? "now" : "around \(RefsAgreement.hourLabel(wet.time, timeZone: timeZone))"
+      let precip = Precip(noun: noun, odds: "likely", when: when, start: wet.time)
+      return precip.line(nowcast: nowcast, now: now) + suffix
     }
+    if let rain = rainTiming(nowcast) { return "Rain \(rain), then low rain chance" }
     if upcoming.allSatisfy({ $0.precipChance < dryMaxChance }) {
       return "Dry next \(upcoming.count) hours"
     }
@@ -171,6 +209,7 @@ enum TodaySummaryLine {
   /// strip's ensemble range so the screen carries exactly one rain time.
   static func statesTiming(_ sentence: String?) -> Bool {
     guard let sentence else { return false }
+    if sentence.hasPrefix("Rain now,") || sentence.hasPrefix("Rain soon,") { return true }
     return WinterPrecipOutlook.Precip.allCases.contains {
       sentence.hasPrefix("\($0.capitalizedNoun) likely")
         || sentence.hasPrefix("\($0.capitalizedNoun) possible")
