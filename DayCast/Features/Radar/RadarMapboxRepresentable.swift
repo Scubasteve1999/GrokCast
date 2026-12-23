@@ -15,6 +15,11 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
   var lightningSnapshot: LightningSnapshot = LightningSnapshot()
   /// Same NWS alerts the HUD uses. Overlay filters to warning polygons only.
   var alerts: [NWSAlert] = []
+  /// Tracked storm cells. Empty whenever tracks are off (Site Doppler, 12-hr).
+  var stormCells: [StormCell] = []
+  var selectedStormCellID: String?
+  /// The tapped cell, or nil when the tap landed on empty map.
+  var onStormCellTap: (StormCell?) -> Void = { _ in }
 
   func makeUIView(context: Context) -> MapView {
     if let token = DeveloperAPIKey.mapbox, !token.isEmpty {
@@ -38,6 +43,8 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
   }
 
   func updateUIView(_ uiView: MapView, context: Context) {
+    context.coordinator.setStormCells(
+      stormCells, selectedID: selectedStormCellID, onTap: onStormCellTap)
     context.coordinator.update(
       mapView: uiView,
       radarState: radarState,
@@ -210,6 +217,7 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         self.lastAppliedFireSignature = nil
         self.lastAppliedLightningSignature = nil
         self.lastAppliedWarningSignature = nil
+        self.lastAppliedStormSignature = nil
         self.mapsGLHost.onLayerStateChange = { [weak self, weak mapView] in
           guard let self, let mapView else { return }
           self.refreshDesiredState(on: mapView)
@@ -222,6 +230,30 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         guard let self, let mapView else { return }
         self.refreshDesiredState(on: mapView)
       }.store(in: &cancelables)
+
+      // Single taps only; Mapbox keeps pan, pinch and double-tap zoom to itself.
+      let stormTap = TapInteraction { [weak self, weak mapView] context in
+        guard let self, let mapView else { return false }
+        self.onStormCellTap(
+          StormCellTrack.cell(
+            at: context.coordinate,
+            zoom: mapView.mapboxMap.cameraState.zoom,
+            in: self.pendingStormCells
+          ))
+        return true
+      }
+      AnyCancelable(mapView.mapboxMap.addInteraction(stormTap)).store(in: &cancelables)
+
+      // Tracks come from `StormCellRadarOverlay`, so lines and taps share one feed.
+      mapsGLHost.paintsStormcells = false
+    }
+
+    func setStormCells(
+      _ cells: [StormCell], selectedID: String?, onTap: @escaping (StormCell?) -> Void
+    ) {
+      pendingStormCells = cells
+      pendingSelectedStormID = selectedID
+      onStormCellTap = onTap
     }
 
     private var lastAppliedFireSignature: String?
@@ -233,6 +265,10 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
     private var pendingShowLightningLayer = false
     private var lastAppliedWarningSignature: String?
     private var pendingAlerts: [NWSAlert] = []
+    private var lastAppliedStormSignature: String?
+    private var pendingStormCells: [StormCell] = []
+    private var pendingSelectedStormID: String?
+    private var onStormCellTap: (StormCell?) -> Void = { _ in }
     private let mapsGLHost = MapsGLRadarHost()
     private let polarHost = Level3PolarMetalHost()
     private var polarLayerInstalled = false
@@ -350,6 +386,7 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         snapshot: pendingLightningSnapshot,
         showLightningLayer: pendingShowLightningLayer
       )
+      reconcileStormOverlay(mapView: mapView)
     }
 
     private func reconcileFireOverlay(
@@ -386,6 +423,16 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         LightningRadarOverlay.ensureLayers(on: mapView)
         LightningRadarOverlay.setVisible(true, on: mapView)
       }
+    }
+
+    private func reconcileStormOverlay(mapView: MapView) {
+      guard mapView.mapboxMap.isStyleLoaded else { return }
+      let signature = StormCellRadarOverlay.overlaySignature(
+        cells: pendingStormCells, selectedID: pendingSelectedStormID)
+      guard lastAppliedStormSignature != signature else { return }
+      StormCellRadarOverlay.apply(
+        cells: pendingStormCells, selectedID: pendingSelectedStormID, on: mapView)
+      lastAppliedStormSignature = signature
     }
 
     private func reconcileWarningOverlay(mapView: MapView, alerts: [NWSAlert]) {
@@ -655,6 +702,7 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         snapshot: pendingLightningSnapshot,
         showLightningLayer: pendingShowLightningLayer
       )
+      reconcileStormOverlay(mapView: mapView)
     }
 
     private func flushPendingDesiredState(on mapView: MapView) {
@@ -677,6 +725,7 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         snapshot: pendingLightningSnapshot,
         showLightningLayer: pendingShowLightningLayer
       )
+      reconcileStormOverlay(mapView: mapView)
     }
 
     private func reconcile(mapView: MapView, desired: DesiredRasterState) {
