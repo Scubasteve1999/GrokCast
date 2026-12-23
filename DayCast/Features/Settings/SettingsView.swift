@@ -343,6 +343,7 @@ struct SettingsView: View {
           title: MoreHubSheet.yearInWeatherTitle(), icon: "calendar.badge.clock")
       }
       .buttonStyle(.plain)
+      .accessibilityIdentifier(DayCastAccessibility.Settings.yearInWeather)
     }
   }
 

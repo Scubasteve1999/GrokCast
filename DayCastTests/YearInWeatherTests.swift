@@ -160,6 +160,24 @@ final class YearInWeatherTests: XCTestCase {
     XCTAssertTrue(facts.contains("Warmest month: July"))
   }
 
+  func testShareTextCarriesAGrokSummaryWhenOneWasWritten() {
+    let text = sampleRecap().shareText(summary: "Grok says it was a scorcher.")
+
+    XCTAssertTrue(text.contains("Grok says it was a scorcher."))
+    XCTAssertFalse(text.contains(sampleRecap().localSummary))
+    XCTAssertTrue(text.hasSuffix(ShareAttribution.footer(for: .yearInWeather)))
+  }
+
+  func testGrokPromptHandsOverOnlyTheComputedFacts() {
+    let recap = sampleRecap()
+    let prompt = GrokPrompts.yearInWeatherSystemPrompt(facts: recap.promptFacts)
+
+    XCTAssertTrue(prompt.contains(recap.promptFacts))
+    XCTAssertTrue(prompt.contains("Use only the facts below."))
+    XCTAssertFalse(prompt.lowercased().contains("api key"))
+    XCTAssertFalse(GrokPrompts.yearInWeatherUserMessage.isEmpty)
+  }
+
   func testShareTextEndsWithTheCampaignLink() {
     let text = sampleRecap().shareText(summary: "A hot one.")
 

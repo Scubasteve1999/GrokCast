@@ -94,6 +94,7 @@ enum DayCastAccessibility {
 
   enum Settings {
     static let proEntry = "daycast.settings.pro"
+    static let yearInWeather = "daycast.settings.yearInWeather"
     static let activePlan = "daycast.settings.pro.plan"
     static let activeUnlocks = "daycast.settings.pro.unlocks"
     static let forecastEraNotice = "daycast.settings.forecastEraNotice"
