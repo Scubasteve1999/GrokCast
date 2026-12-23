@@ -248,14 +248,14 @@ final class GrokAccessRulesTests: XCTestCase {
     XCTAssertEqual(AlertsGrokSummaryCard.unlockCTATitle, "Unlock with Pro")
   }
 
-  func testAppBundleVersionIs1020Build178() {
+  func testAppBundleVersionIs1021Build179() {
     let bundle = Bundle.main
     XCTAssertEqual(
       bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-      "1.0.20")
+      "1.0.21")
     XCTAssertEqual(
       bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
-      "178")
+      "179")
   }
 }
 
