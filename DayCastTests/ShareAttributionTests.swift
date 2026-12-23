@@ -18,6 +18,7 @@ final class ShareAttributionTests: XCTestCase {
   func testEverySurfaceProducesADistinctCampaignToken() {
     let surfaces: [ShareAttribution.Surface] = [
       .todayCard, .alertsSummary, .radarExplanation, .stormReport, .stormPhoto,
+      .yearInWeather,
     ]
     let tokens = Set(surfaces.map(\.rawValue))
     XCTAssertEqual(tokens.count, surfaces.count, "campaign tokens must not collide")

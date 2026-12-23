@@ -333,6 +333,20 @@ struct SettingsView: View {
         settingsChevronRow(title: "Trip planner", icon: "airplane.departure")
       }
       .buttonStyle(.plain)
+      // iPad has no More sheet (regular width hides the compact tab bar), so the
+      // recap needs an entry here too. Shown only in the year-end window
+      // (Dec 1 – Jan 15), like the More hub row.
+      if let recapYear = YearInWeather.recapYear() {
+        SettingsDivider()
+        NavigationLink {
+          YearInWeatherView()
+        } label: {
+          settingsChevronRow(
+            title: MoreHubSheet.yearInWeatherTitle(year: recapYear), icon: "calendar.badge.clock")
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(DayCastAccessibility.Settings.yearInWeather)
+      }
     }
   }
 

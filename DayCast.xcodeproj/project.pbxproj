@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		004B281479E9CE3D2711397A /* StormCellStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D348803984369CE7DB2A1367 /* StormCellStore.swift */; };
 		007734721A78571DEA13764B /* CriticalFlowsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D055CCCAAC27A525349671F /* CriticalFlowsUITests.swift */; };
+		5C1E7A9B2D4F6081A3B5C7D9 /* YearInWeatherUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D2F8BAC3E507192B4C6D8EA /* YearInWeatherUITests.swift */; };
 		0155E68EFDABDB50FB73FD35 /* ForecastDayDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56B9ECCC5BA7C747E15A4A48 /* ForecastDayDetailSheet.swift */; };
 		03CA11047F7C53516CD294A0 /* FireStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DB43BA94E89B3F9E53A773B /* FireStore.swift */; };
 		04222CF3D85EB7750DD61AD9 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C6A80C6BC8285E26C3452F5 /* ActivityKit.framework */; };
@@ -45,6 +46,7 @@
 		19E31E6604A85EA280FBB686 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6FA010DD5E336453535FDB /* DesignTokens.swift */; };
 		1B7CBFB9F526920FDAC80271 /* AlertsFeedCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6890616F733AA4EAD75CB81D /* AlertsFeedCard.swift */; };
 		1BBC3D56459630210F38A61E /* AppLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21750C3AAC21627E88F7E67 /* AppLinks.swift */; };
+		1BFC7E0DCAEB9EFAB9AD3104 /* YearInWeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13B34A1E9CE03A49927235DF /* YearInWeatherService.swift */; };
 		1CC05A5F2898C433F88A7F17 /* RainViewerRadarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3B2CA8969B2AFA803E49F59 /* RainViewerRadarService.swift */; };
 		1D74FB9DB2CA724FAEBAD08D /* Tab.swift in Sources */ = {isa = PBXBuildFile; fileRef = C038A8F618D6CB171729FF02 /* Tab.swift */; };
 		1E1D63182F418CF69718016B /* RadarPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7BA59569888B3D728B401F7 /* RadarPlayback.swift */; };
@@ -90,6 +92,7 @@
 		3A82E6B62E4A912CCBA0E7A4 /* WidgetDataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56069990A593F93BBF0158B4 /* WidgetDataStore.swift */; };
 		3B3EE6C51D83425EC5171EE1 /* FireModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BBBCC0A715DAE92CA4751CA /* FireModels.swift */; };
 		3BC18E5E902FDE436652F53C /* ExplainRadarSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D885BD230F6A735983752A8 /* ExplainRadarSheet.swift */; };
+		3F9929FAD60522DD16F43B61 /* YearInWeather.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62AAFFAAEDEF37191A535F6 /* YearInWeather.swift */; };
 		40D667C89DBD62BD8BC2797C /* GrokBriefCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B235B9CBAA953293A277D1D /* GrokBriefCopy.swift */; };
 		41B5F7A9EA8382AB569DBC74 /* TacticalCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F22F1D686BEDA9CC914F4E7 /* TacticalCard.swift */; };
 		42A217D5F5BA432919CA1DAC /* GrokAIView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE917EC80A482E45DDFFF40 /* GrokAIView.swift */; };
@@ -210,6 +213,7 @@
 		8B3A60B2DFA6BBF1B3E2DDF4 /* FireNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7915065687D2DFEFC6A3662 /* FireNotificationService.swift */; };
 		8BC8B8C0D2F9A9716E68E96F /* DailyRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEE6FE48B1552B327CB9976E /* DailyRow.swift */; };
 		8DFDFCA052E9675AD690DCA5 /* OpenMeteoEnsembleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7072FB649B97652B85662FE6 /* OpenMeteoEnsembleService.swift */; };
+		8E7A5AA123AC2F7A6C61C08F /* YearInWeatherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6DDD0C05388314989EF9253 /* YearInWeatherView.swift */; };
 		8F3683B5475E2905A9D9E15B /* ShareAttribution.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BB6AF44A7E8E0513E48B4D7 /* ShareAttribution.swift */; };
 		8F839CBE2298ED81382A98CF /* HonestyStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F980273E70200373FE96555 /* HonestyStrip.swift */; };
 		8FFFEFFC8F3F9EE9117B941C /* FIRMSDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E1B9E473D1168D5E638DF0 /* FIRMSDecodingTests.swift */; };
@@ -338,6 +342,7 @@
 		DD2E398A678774E34EFFA36A /* RadarPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9054FD5E608454E631CFB339 /* RadarPreferencesTests.swift */; };
 		DD4ECF7D5903D513DE461A08 /* IEMSiteReflectivityPaint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DEBBBD67AF13BFEF4942CCC /* IEMSiteReflectivityPaint.swift */; };
 		DD99151E89058B63156F464F /* StormCellETA.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F8C857DE965CF2065446173 /* StormCellETA.swift */; };
+		DE60EDD779B800CB3EA6BBEE /* YearInWeatherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F2587657C7EE399B891AD30 /* YearInWeatherTests.swift */; };
 		DE9F67A5409184A71341BA4D /* OpenWeatherMapModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AEEA6290A57B074770F52FC /* OpenWeatherMapModels.swift */; };
 		DF63DA86213D1400CC46E498 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = 77CB0BCDFD3523F362B23407 /* PostHog */; };
 		E074093D68C305ADF40E6B4D /* ReadableContentWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95BCE48FC1EDB5354E99502E /* ReadableContentWidth.swift */; };
@@ -451,6 +456,7 @@
 		130A5D059F4E7BE59D84F1E9 /* RadarState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarState.swift; sourceTree = "<group>"; };
 		134CC4541E4D03E801F27A06 /* TonightOutlookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonightOutlookTests.swift; sourceTree = "<group>"; };
 		1394D0648B91AED41B857509 /* EnsembleAgreement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnsembleAgreement.swift; sourceTree = "<group>"; };
+		13B34A1E9CE03A49927235DF /* YearInWeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInWeatherService.swift; sourceTree = "<group>"; };
 		145C165123DECCFC7D6B8AAF /* LockScreenWeatherWidgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenWeatherWidgetView.swift; sourceTree = "<group>"; };
 		145D96BF520B0D329AEB11E1 /* LightningService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightningService.swift; sourceTree = "<group>"; };
 		15DF9176F4D183FF9CB407D5 /* WeatherModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherModels.swift; sourceTree = "<group>"; };
@@ -617,6 +623,7 @@
 		7C6FA010DD5E336453535FDB /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
 		7CB6F193540F15639B2BAE31 /* SkyCheckGlance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyCheckGlance.swift; sourceTree = "<group>"; };
 		7D055CCCAAC27A525349671F /* CriticalFlowsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CriticalFlowsUITests.swift; sourceTree = "<group>"; };
+		6D2F8BAC3E507192B4C6D8EA /* YearInWeatherUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInWeatherUITests.swift; sourceTree = "<group>"; };
 		7D8FB9A83B9A639F2725F110 /* AirQualityCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirQualityCategory.swift; sourceTree = "<group>"; };
 		82A1113BF74E1508497BF87F /* SkyCheckContentFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyCheckContentFilterTests.swift; sourceTree = "<group>"; };
 		82AFDBD5FA7F7FC588A7F9B5 /* GrokBriefSafety.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokBriefSafety.swift; sourceTree = "<group>"; };
@@ -640,6 +647,7 @@
 		8EE44934F9006AEA672C7169 /* DayCastDeepLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayCastDeepLinks.swift; sourceTree = "<group>"; };
 		8EECF17A2ACB8D01BFF9AAA5 /* HourlyGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HourlyGraphView.swift; sourceTree = "<group>"; };
 		8F168B5CECD8D70210FC35C5 /* Haptic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptic.swift; sourceTree = "<group>"; };
+		8F2587657C7EE399B891AD30 /* YearInWeatherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInWeatherTests.swift; sourceTree = "<group>"; };
 		8F8C857DE965CF2065446173 /* StormCellETA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCellETA.swift; sourceTree = "<group>"; };
 		9054FD5E608454E631CFB339 /* RadarPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarPreferencesTests.swift; sourceTree = "<group>"; };
 		93DB2ABC43A84A7E02CAC21F /* WidgetAppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetAppGroup.swift; sourceTree = "<group>"; };
@@ -670,6 +678,7 @@
 		A51B41B30B8ECF4BE35BAD63 /* ShareAttributionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareAttributionTests.swift; sourceTree = "<group>"; };
 		A59DE278FF74080A30F5D741 /* MRMSNationalSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MRMSNationalSourceTests.swift; sourceTree = "<group>"; };
 		A6131D15BC17ADFF672723A4 /* AirNowService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirNowService.swift; sourceTree = "<group>"; };
+		A62AAFFAAEDEF37191A535F6 /* YearInWeather.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInWeather.swift; sourceTree = "<group>"; };
 		A65CE74601E84F12A5A33571 /* EnsembleAgreementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnsembleAgreementTests.swift; sourceTree = "<group>"; };
 		A71313966C2D1C15E3ADDDB5 /* OpenWeatherMapKeys.swift.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = OpenWeatherMapKeys.swift.example; sourceTree = "<group>"; };
 		A77AA78817D9639EE780490C /* AlertsActiveCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertsActiveCopyTests.swift; sourceTree = "<group>"; };
@@ -739,6 +748,7 @@
 		D348803984369CE7DB2A1367 /* StormCellStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCellStore.swift; sourceTree = "<group>"; };
 		D4AEE70EEECAC60139311156 /* GrokQuickPromptButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokQuickPromptButton.swift; sourceTree = "<group>"; };
 		D669A2FCD562FFC0962207D8 /* TodayGlanceLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayGlanceLayout.swift; sourceTree = "<group>"; };
+		D6DDD0C05388314989EF9253 /* YearInWeatherView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInWeatherView.swift; sourceTree = "<group>"; };
 		D83F27355A300AE91A235E60 /* SwiftData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftData.framework; path = System/Library/Frameworks/SwiftData.framework; sourceTree = SDKROOT; };
 		D884FEDCA4E61CDA44DC3109 /* SkyCheckPersistedThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyCheckPersistedThumbnail.swift; sourceTree = "<group>"; };
 		D8E688F5B27F9DF7014D8E57 /* NearbyFeedCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyFeedCard.swift; sourceTree = "<group>"; };
@@ -920,6 +930,7 @@
 				B4E435CA87538F069500F1E2 /* WeatherStore.swift */,
 				9263FD613BEDA021C7618A55 /* Fire */,
 				76E20A4D2467B0241571845C /* Lightning */,
+				13B34A1E9CE03A49927235DF /* YearInWeatherService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -1015,6 +1026,7 @@
 				B9BB5433EA378A7D3285E85C /* WeatherDecision.swift */,
 				15DF9176F4D183FF9CB407D5 /* WeatherModels.swift */,
 				36B80138E772C6C93B0032EA /* WeatherUnits.swift */,
+				A62AAFFAAEDEF37191A535F6 /* YearInWeather.swift */,
 				C0DB3F91C39A24A4814C9CA7 /* WinterPrecipOutlook.swift */,
 				B60D3B4ADD46D098DD68B4D5 /* YourNewsHeadline.swift */,
 			);
@@ -1139,6 +1151,7 @@
 				F36D955A0CF9A8546367D18C /* WeatherDecisionTests.swift */,
 				3C49ACD54781109708295041 /* WeatherStoreFallbackTests.swift */,
 				5704C03CBCCA60197F06BB8F /* WinterPrecipOutlookTests.swift */,
+				8F2587657C7EE399B891AD30 /* YearInWeatherTests.swift */,
 				BBED9327993F3ECB0312BA59 /* YourNewsHeadlineTests.swift */,
 			);
 			path = DayCastTests;
@@ -1158,6 +1171,7 @@
 			isa = PBXGroup;
 			children = (
 				7D055CCCAAC27A525349671F /* CriticalFlowsUITests.swift */,
+				6D2F8BAC3E507192B4C6D8EA /* YearInWeatherUITests.swift */,
 				97860F4F1399E1C82B546531 /* DayCastUITestCase.swift */,
 			);
 			path = DayCastUITests;
@@ -1187,6 +1201,14 @@
 				F114B5D1A0940E4609D2BF2F /* Frameworks */,
 				1960533972BC32FE30A93C9C /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		4D25C93FCDA197288EC57B64 /* YearInWeather */ = {
+			isa = PBXGroup;
+			children = (
+				D6DDD0C05388314989EF9253 /* YearInWeatherView.swift */,
+			);
+			path = YearInWeather;
 			sourceTree = "<group>";
 		};
 		514CFA6D29CCB88B14180FAA /* Views */ = {
@@ -1472,6 +1494,7 @@
 				B5C58961CF047AA16A5B8C01 /* Subscription */,
 				07D5004D6EC08FDC2511DDD2 /* Today */,
 				352766ABC0EC5ADC1EFDA634 /* TripPlanner */,
+				4D25C93FCDA197288EC57B64 /* YearInWeather */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -1737,6 +1760,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				007734721A78571DEA13764B /* CriticalFlowsUITests.swift in Sources */,
+				5C1E7A9B2D4F6081A3B5C7D9 /* YearInWeatherUITests.swift in Sources */,
 				E9312ABD6527061469E9CC9A /* DayCastUITestCase.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1847,6 +1871,7 @@
 				903F19E915874528D3C228AF /* WeatherDecisionTests.swift in Sources */,
 				61C085E97A45BB9155F0FC52 /* WeatherStoreFallbackTests.swift in Sources */,
 				C2684F24152A3EC1E4BD9A67 /* WinterPrecipOutlookTests.swift in Sources */,
+				DE60EDD779B800CB3EA6BBEE /* YearInWeatherTests.swift in Sources */,
 				B7CFECF50DD8DF429EA59758 /* YourNewsHeadlineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2108,6 +2133,9 @@
 				5309DA268EB2E59D9B6D68FF /* WinterPrecipStrip.swift in Sources */,
 				C770B56D4773B795CD1C0203 /* XweatherRadarLayer.swift in Sources */,
 				68B689C850A56F00AAC67CD2 /* XweatherRadarService.swift in Sources */,
+				3F9929FAD60522DD16F43B61 /* YearInWeather.swift in Sources */,
+				1BFC7E0DCAEB9EFAB9AD3104 /* YearInWeatherService.swift in Sources */,
+				8E7A5AA123AC2F7A6C61C08F /* YearInWeatherView.swift in Sources */,
 				5E3793A766322FEE37073B53 /* YourNewsFeedCard.swift in Sources */,
 				CDF1EC8A6BDFE32F316F8AA5 /* YourNewsHeadline.swift in Sources */,
 			);

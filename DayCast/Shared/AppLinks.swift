@@ -37,6 +37,7 @@ enum DayCastAccessibility {
   enum MoreHub {
     static let root = "daycast.moreHub.root"
     static func row(_ tab: WeatherStore.Tab) -> String { "daycast.moreHub.\(tab.rawValue)" }
+    static let yearInWeather = "daycast.moreHub.yearInWeather"
   }
 
   enum Today {
@@ -93,6 +94,7 @@ enum DayCastAccessibility {
 
   enum Settings {
     static let proEntry = "daycast.settings.pro"
+    static let yearInWeather = "daycast.settings.yearInWeather"
     static let activePlan = "daycast.settings.pro.plan"
     static let activeUnlocks = "daycast.settings.pro.unlocks"
     static let forecastEraNotice = "daycast.settings.forecastEraNotice"

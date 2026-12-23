@@ -297,6 +297,25 @@ enum GrokPrompts {
       """
   }
 
+  /// Year in weather recap. Grok may only restate the facts block; it must not
+  /// invent storms, records, or comparisons to normal that the data does not hold.
+  static func yearInWeatherSystemPrompt(facts: String) -> String {
+    """
+    You write a short, shareable year-in-weather recap in DayCast. \
+    Use only the facts below. Do not invent events, storm names, records, rankings, \
+    or comparisons to normal or to other years; the data does not contain them.
+
+    Facts:
+    \(facts)
+
+    Write 2–3 warm, plain-English sentences someone would happily share. \
+    Pick the two or three most striking facts and quote their numbers exactly as written. \
+    No markdown, no hashtags, no emoji, no greeting.
+    """
+  }
+
+  static let yearInWeatherUserMessage = "Write my year in weather."
+
   /// AFD KEY MESSAGES / PNS titles as issued. Chat must not rewrite this text.
   static func localBriefingBlock(items: [LocalBriefingItem]) -> String? {
     let usable = items.filter {
