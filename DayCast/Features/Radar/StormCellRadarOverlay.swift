@@ -3,13 +3,18 @@ import Foundation
 import MapboxMaps
 import UIKit
 
-/// Storm motion lines plus a ring on the selected cell. Line styling is shared with the
-/// MapsGL tracks these replace. No cones, corridors or range rings.
+/// Storm motion lines plus a ring on the selected cell. Brighter than the MapsGL tracks
+/// they replace, because these can be tapped. No cones, corridors or range rings.
 enum StormCellRadarOverlay {
   static let trackSourceID = "storm-cell-track-source"
   static let trackLayerID = "storm-cell-tracks"
   static let selectionSourceID = "storm-cell-selection-source"
   static let selectionLayerID = "storm-cell-selection-ring"
+
+  /// White core for the dark map, dark edge so it still reads over bright rain.
+  static let trackWidth = 3.0
+  static let trackEdgeWidth = 0.75
+  static let trackOpacity = 0.9
 
   static func overlaySignature(cells: [StormCell], selectedID: String?) -> String {
     let rows = cells.map { "\($0.id)@\($0.observedAt.timeIntervalSince1970)" }
@@ -26,10 +31,11 @@ enum StormCellRadarOverlay {
       }
       if !style.layerExists(withId: trackLayerID) {
         var line = LineLayer(id: trackLayerID, source: trackSourceID)
-        line.lineColor = .constant(
-          StyleColor(UIColor(white: MapsGLLiveRainLayers.trackColorWhite, alpha: 1)))
-        line.lineWidth = .constant(MapsGLLiveRainLayers.trackThickness)
-        line.lineOpacity = .constant(MapsGLLiveRainLayers.trackOpacity)
+        line.lineColor = .constant(StyleColor(.white))
+        line.lineWidth = .constant(trackWidth)
+        line.lineBorderColor = .constant(StyleColor(.black))
+        line.lineBorderWidth = .constant(trackEdgeWidth)
+        line.lineOpacity = .constant(trackOpacity)
         line.lineCap = .constant(.round)
         try style.addLayer(line, layerPosition: positionBelowAlerts(style))
       }
