@@ -21,7 +21,13 @@ struct YearInWeatherView: View {
 
   /// Gregorian on purpose: the archive is addressed by Gregorian dates whatever
   /// calendar the device uses.
-  init(year: Int = Calendar(identifier: .gregorian).component(.year, from: Date())) {
+  /// Defaults to the recap season's year (the year that just ended in January).
+  /// Outside the season the entries are hidden; if the screen is somehow shown
+  /// anyway it falls back to the current year.
+  init(
+    year: Int = YearInWeather.recapYear()
+      ?? Calendar(identifier: .gregorian).component(.year, from: Date())
+  ) {
     self.year = year
   }
 

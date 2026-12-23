@@ -50,6 +50,33 @@ struct YearInWeather: Equatable {
   var coldestMonth: MonthHigh? { monthlyHighs.min { $0.averageHigh < $1.averageHigh } }
 }
 
+// MARK: - Season
+
+extension YearInWeather {
+  /// The recap is a year-end feature: it shows from Dec 1 through Jan 15 only.
+  /// Dec 1–31 of year Y recaps Y; Jan 1–15 of year Y+1 recaps Y (the year that
+  /// just ended). Outside that window this returns nil and both entries hide.
+  ///
+  /// Uses the device's local date. Gregorian on purpose, so the year number is
+  /// the one the archive is addressed by whatever calendar the device uses.
+  static func recapYear(
+    for date: Date = Date(),
+    calendar: Calendar = YearInWeather.localGregorianCalendar
+  ) -> Int? {
+    let parts = calendar.dateComponents([.year, .month, .day], from: date)
+    guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
+    if month == 12 { return year }
+    if month == 1 && day <= 15 { return year - 1 }
+    return nil
+  }
+
+  static var localGregorianCalendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .current
+    return calendar
+  }
+}
+
 // MARK: - Builder
 
 extension YearInWeather {

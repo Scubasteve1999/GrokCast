@@ -306,10 +306,63 @@ final class YearInWeatherTests: XCTestCase {
 
   // MARK: - Entry point
 
-  func testMoreHubTitleNamesTheCurrentYear() {
-    XCTAssertEqual(
-      MoreHubSheet.yearInWeatherTitle(
-        now: day("2026-12-15"), calendar: Calendar(identifier: .gregorian)),
-      "Your 2026 in weather")
+  // MARK: - Season window
+
+  private var chicagoGregorian: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = chicago
+    return calendar
+  }
+
+  private func recapYear(_ date: String) -> Int? {
+    YearInWeather.recapYear(
+      for: day(date).addingTimeInterval(12 * 3600), calendar: chicagoGregorian)
+  }
+
+  func testRecapIsHiddenOnNovemberThirtieth() {
+    XCTAssertNil(recapYear("2026-11-30"))
+  }
+
+  func testRecapStartsOnDecemberFirstForThatYear() {
+    XCTAssertEqual(recapYear("2026-12-01"), 2026)
+  }
+
+  func testRecapOnDecemberThirtyFirstIsThatYear() {
+    XCTAssertEqual(recapYear("2026-12-31"), 2026)
+  }
+
+  func testRecapOnNewYearsDayIsTheYearThatJustEnded() {
+    XCTAssertEqual(recapYear("2027-01-01"), 2026)
+  }
+
+  func testRecapOnJanuaryFifteenthIsTheYearThatJustEnded() {
+    XCTAssertEqual(recapYear("2027-01-15"), 2026)
+  }
+
+  func testRecapIsHiddenFromJanuarySixteenth() {
+    XCTAssertNil(recapYear("2027-01-16"))
+    XCTAssertNil(recapYear("2027-06-15"))
+  }
+
+  func testSeasonUsesTheLocalDate() {
+    // 23:30 on Nov 30 in Chicago is already Dec 1 in UTC; the local date decides.
+    let lateNovember = day("2026-11-30").addingTimeInterval(23.5 * 3600)
+    XCTAssertNil(YearInWeather.recapYear(for: lateNovember, calendar: chicagoGregorian))
+    // 00:30 on Jan 16 in Chicago is still Jan 15 in zones further west.
+    let earlyJan16 = day("2027-01-16").addingTimeInterval(0.5 * 3600)
+    XCTAssertNil(YearInWeather.recapYear(for: earlyJan16, calendar: chicagoGregorian))
+  }
+
+  func testJanuaryDateRangeCoversTheWholePriorYear() {
+    let year = recapYear("2027-01-10")
+    XCTAssertEqual(year, 2026)
+    let range = YearInWeatherService.dateRange(
+      year: year ?? 0, now: day("2027-01-10").addingTimeInterval(12 * 3600), timeZone: chicago)
+    XCTAssertEqual(range?.start, "2026-01-01")
+    XCTAssertEqual(range?.end, "2026-12-31")
+  }
+
+  func testEntryTitleNamesTheRecapYear() {
+    XCTAssertEqual(MoreHubSheet.yearInWeatherTitle(year: 2026), "Your 2026 in weather")
   }
 }

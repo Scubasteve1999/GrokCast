@@ -179,18 +179,20 @@ struct MoreHubSheet: View {
                 .accessibilityIdentifier(DayCastAccessibility.MoreHub.row(tab))
               }
             }
-            SettingsGroupCard {
-              SettingsNavigationRow(
-                title: Self.yearInWeatherTitle(),
-                subtitle: "Records, totals and a shareable recap",
-                icon: "calendar.badge.clock",
-                tint: DesignTokens.Palette.accentWarm
-              ) {
-                Haptic.selection()
-                detent = .large
-                showsYearInWeather = true
+            if let recapYear = YearInWeather.recapYear() {
+              SettingsGroupCard {
+                SettingsNavigationRow(
+                  title: Self.yearInWeatherTitle(year: recapYear),
+                  subtitle: "Records, totals and a shareable recap",
+                  icon: "calendar.badge.clock",
+                  tint: DesignTokens.Palette.accentWarm
+                ) {
+                  Haptic.selection()
+                  detent = .large
+                  showsYearInWeather = true
+                }
+                .accessibilityIdentifier(DayCastAccessibility.MoreHub.yearInWeather)
               }
-              .accessibilityIdentifier(DayCastAccessibility.MoreHub.yearInWeather)
             }
           }
           .weatherStageSheet()
@@ -249,10 +251,8 @@ struct MoreHubSheet: View {
     .padding(DesignTokens.Layout.cardPadding)
   }
 
-  static func yearInWeatherTitle(
-    now: Date = Date(), calendar: Calendar = Calendar(identifier: .gregorian)
-  ) -> String {
-    "Your \(String(calendar.component(.year, from: now))) in weather"
+  static func yearInWeatherTitle(year: Int) -> String {
+    "Your \(String(year)) in weather"
   }
 
   private func moreTitle(for tab: WeatherStore.Tab) -> String {
