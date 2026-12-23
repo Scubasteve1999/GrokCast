@@ -546,6 +546,67 @@ final class TodaySummaryLineTests: XCTestCase {
       "Rain likely 3 to 5pm · timing not locked")
   }
 
+  // MARK: - Agreement with the Next 2 Hours line below it
+
+  private func nowcast(_ kind: MinutecastSummary.Kind) -> MinutecastSummary {
+    MinutecastSummary(kind: kind, message: "", icon: "", strip: [])
+  }
+
+  private func nearLine(
+    _ kind: MinutecastSummary.Kind, refs: RefsAgreementPayload? = nil,
+    ensembleDisagrees: Bool = false, winter: WinterPrecipOutlook? = nil,
+    hourly: [HourlyForecast] = []
+  ) -> String? {
+    TodaySummaryLine.sentence(
+      warningEvent: nil, refs: refs, ensembleDisagrees: ensembleDisagrees, winter: winter,
+      nowcast: nowcast(kind), hourly: hourly, now: now, timeZone: ct)
+  }
+
+  func testRainSoonIsSaidBeforeLaterSnow() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = ct
+    let snow = HourlyForecast(
+      time: now.addingTimeInterval(18 * 3_600), temp: 32, precipChance: 88, weatherCode: 73,
+      symbolName: "snow", rain: nil, showers: nil, snowfall: 0.2, isDay: true)
+    let winter = WinterPrecipOutlook.make(
+      hourly: [snow], unit: .fahrenheit, alerts: [], now: now, calendar: calendar)
+    XCTAssertEqual(
+      nearLine(.startsSoon, ensembleDisagrees: true, winter: winter),
+      "Rain soon, then snow likely around 6am tomorrow · timing not locked")
+    XCTAssertEqual(
+      nearLine(.clear, winter: winter), "Snow likely around 6am tomorrow")
+  }
+
+  func testRainNowIsSaidBeforeLaterRain() {
+    let later = hours([10, 10, 10, 10, 80])
+    XCTAssertEqual(nearLine(.stoppingSoon, hourly: later), "Rain now, more likely around 4pm")
+    XCTAssertEqual(
+      nearLine(.startsSoon, refs: refs(.locked)), "Rain soon, more likely 3 to 5pm · models agree")
+  }
+
+  func testHourInsideTheNextTwoHoursLeavesTheClockToTheNowcast() {
+    XCTAssertEqual(nearLine(.startsSoon, hourly: hours([60, 80])), "Rain likely soon")
+    XCTAssertEqual(nearLine(.startsSoon, hourly: hours([10, 60])), "Rain likely soon")
+    XCTAssertEqual(nearLine(.ongoing, hourly: hours([10, 60])), "Rain likely now")
+    XCTAssertEqual(nearLine(.ongoing, hourly: hours([60, 80])), "Rain likely now")
+  }
+
+  func testDryHoursDoNotHideRainInTheNowcast() {
+    let dry = hours(Array(repeating: 5, count: 12))
+    XCTAssertEqual(nearLine(.startsSoon, hourly: dry), "Rain soon, then low rain chance")
+    XCTAssertEqual(
+      nearLine(.ongoing, refs: refs(.dryConsensus, window: false)),
+      "Rain now, then low rain chance")
+    XCTAssertEqual(nearLine(.clear, hourly: dry), "Dry next 12 hours")
+  }
+
+  func testNowcastWordingCountsAsATime() {
+    for sentence in ["Rain soon, then snow likely around 6am tomorrow", "Rain now, more likely 3 to 5pm"] {
+      XCTAssertTrue(TodaySummaryLine.statesTiming(sentence), sentence)
+    }
+    XCTAssertFalse(TodaySummaryLine.statesTiming("Low rain chance next 12 hours"))
+  }
+
   func testHourlyTimeSaysNotLockedWhenEnsembleDisagrees() {
     XCTAssertEqual(
       TodaySummaryLine.sentence(

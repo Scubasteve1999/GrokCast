@@ -153,6 +153,7 @@ struct TodayFeedView: View {
       refs: refsPayload,
       ensembleDisagrees: honestyContent?.showsEnsembleLine == true,
       winter: winterOutlook,
+      nowcast: currentMinutecast,
       hourly: weather.hourly,
       timeZone: weather.locationTimeZone
     )

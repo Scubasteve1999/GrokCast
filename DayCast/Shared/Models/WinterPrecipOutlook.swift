@@ -304,13 +304,14 @@ struct WinterPrecipOutlook: Equatable {
   }
 
   /// Summary line for the same first wet hour, e.g. "Freezing rain likely around 9pm".
-  func summary(now: Date, calendar: Calendar) -> String? {
+  func summary(now: Date, calendar: Calendar) -> TodaySummaryLine.Precip? {
     guard let firstWetHour else { return nil }
-    let odds = firstWetHour.chance >= TodaySummaryLine.likelyChance ? "likely" : "possible"
-    let when =
-      firstWetHour.time <= now
-      ? "now" : "around \(Self.timeLabel(firstWetHour.time, now: now, calendar: calendar))"
-    return "\(firstWetHour.type.capitalizedNoun) \(odds) \(when)"
+    return TodaySummaryLine.Precip(
+      noun: firstWetHour.type.capitalizedNoun,
+      odds: firstWetHour.chance >= TodaySummaryLine.likelyChance ? "likely" : "possible",
+      when: firstWetHour.time <= now
+        ? "now" : "around \(Self.timeLabel(firstWetHour.time, now: now, calendar: calendar))",
+      start: firstWetHour.time)
   }
 
   private static func leadingEvent(in events: [String]) -> String? {
