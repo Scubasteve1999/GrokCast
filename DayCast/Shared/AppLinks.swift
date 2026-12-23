@@ -75,6 +75,8 @@ enum DayCastAccessibility {
     static let hudLookingAt = "daycast.radar.hud.lookingAt"
     static let unavailableCard = "daycast.radar.unavailable"
     static let unavailableRetry = "daycast.radar.unavailableRetry"
+    static let stormCard = "daycast.radar.stormCard"
+    static let stormPill = "daycast.radar.stormPill"
   }
 
   enum Grok {

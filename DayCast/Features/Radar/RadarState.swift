@@ -824,6 +824,17 @@ extension RadarState {
     )
   }
 
+  /// Frames the storm and the city together. A deliberate tap, so it overrides a pan.
+  func focusStorm(at storm: CLLocationCoordinate2D, city: CLLocationCoordinate2D) {
+    let camera = StormCellFocus.camera(storm: storm, city: city)
+    cameraRequest = RadarCameraRequest(
+      center: camera.center,
+      zoom: camera.zoom,
+      animated: !UIAccessibility.isReduceMotionEnabled,
+      respectUserPan: false
+    )
+  }
+
   private func requestDryNationalCamera() async {
     let center = lastLoadedCoordinate ?? CLLocationCoordinate2D(latitude: 37, longitude: -95)
     let nearest: CLLocationDistance?

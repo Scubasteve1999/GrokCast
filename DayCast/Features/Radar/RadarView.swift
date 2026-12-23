@@ -8,6 +8,7 @@ struct RadarView: View {
   @Environment(ShortTermPrecipStore.self) private var shortTermStore
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   @State private var radarOpacity: Double = RadarPreferences.radarOpacity
   @State private var radarChromeWidth: CGFloat = 0
@@ -18,6 +19,8 @@ struct RadarView: View {
   @State private var chaseDecluttered = RadarPreferences.chaseDecluttered
   @State private var showDisplayOptions = false
   @State private var controlPanelHeight: CGFloat = 156
+  @State private var selectedStormID: String?
+  private let stormStore = StormCellStore.shared
 
   /// Camera / tile center follows the selected weather location (not device GPS).
   private var selectedMapCenter: CLLocationCoordinate2D {
@@ -36,6 +39,26 @@ struct RadarView: View {
   /// Lightning is Live-only observed CG. Hidden in 12-hr.
   private var showsLightningOverlay: Bool {
     radarState.showLightningLayer && !radarState.showsFuture && !lightningStore.isLayerUnavailable
+  }
+
+  /// Storm tracks are National Live only.
+  private var showsStormCells: Bool {
+    StormCellStore.isActive(
+      onRadarTab: store.selectedTab == .radar,
+      overlayOn: radarState.showRadarOverlay,
+      isSiteProduct: radarState.selectedProduct.isSiteProduct,
+      showsFuture: radarState.showsFuture
+    )
+  }
+
+  private var stormCells: [StormCell] { showsStormCells ? stormStore.cells : [] }
+
+  private var selectedStorm: StormCell? {
+    stormCells.first { $0.id == selectedStormID }
+  }
+
+  private var stormCityName: String {
+    ChaseRadarHUDLogic.hudCityLine(locationName: store.currentLocation?.name)
   }
 
   /// Combined so tab-open and location-id changes share one `handleLiveOpen`.
@@ -130,6 +153,14 @@ struct RadarView: View {
           }
         }
       }
+      .task(id: stormPollKey) {
+        selectedStormID = nil
+        if showsStormCells {
+          stormStore.startPolling(around: selectedMapCenter)
+        } else {
+          stormStore.stopPolling()
+        }
+      }
       .onChange(of: radarState.showFireLayer) { _, isOn in
         if isOn {
           fireStore.refresh(around: selectedMapCenter, force: false)
@@ -183,6 +214,9 @@ struct RadarView: View {
           } else {
             lightningStore.checkAvailabilityIfNeeded(around: selectedMapCenter)
           }
+          if showsStormCells {
+            stormStore.startPolling(around: selectedMapCenter)
+          }
           Task {
             // reloadIfStale carries its own thresholds, so a brief trip to the app
             // switcher costs nothing while a long absence rebuilds.
@@ -197,6 +231,8 @@ struct RadarView: View {
           // through stale frames and fetching their tiles before the reload lands.
           radarState.stop()
           lightningStore.stopPolling()
+          selectedStormID = nil
+          stormStore.stopPolling()
         default:
           break
         }
@@ -207,6 +243,7 @@ struct RadarView: View {
         recenterDefaultTrigger = nil
         recenterUserCoordinate = nil
         lightningStore.stopPolling()
+        stormStore.stopPolling()
       }
       // Opacity is @State so Mapbox updates live; mirror to prefs so the next
       // launch restores the last slider position (speed/overlay already do this).
@@ -235,7 +272,10 @@ struct RadarView: View {
                 fireSnapshot: fireStore.snapshot,
                 lightningSnapshot: lightningStore.snapshot,
                 alerts: store.displayableActiveAlerts,
-                winterOutlines: winterZoneStore.outlines
+                winterOutlines: winterZoneStore.outlines,
+                stormCells: stormCells,
+                selectedStormCellID: selectedStormID,
+                onStormCellTap: { selectStorm($0) }
               )
               .frame(width: geo.size.width, height: geo.size.height)
               .ignoresSafeArea(edges: [.top, .bottom])
@@ -262,6 +302,7 @@ struct RadarView: View {
     .overlay(alignment: .topLeading) {
       if store.selectedTab == .radar {
         warningPolygonVoiceOver
+        stormCellVoiceOver
       }
     }
     .overlay(alignment: .bottomTrailing) {
@@ -293,12 +334,19 @@ struct RadarView: View {
                 in: Capsule()
               )
               .accessibilityLabel(lightningStore.attributionLabel)
+              .allowsHitTesting(false)
           }
           if !winterZoneStore.outlines.isEmpty {
             RadarWinterLegend(entries: RadarWinterZoneOutline.legend(winterZoneStore.outlines))
+              .allowsHitTesting(false)
           }
-          if showsReflectivityColorbar {
+          // The card takes the colorbar's spot; stacked, they run into the top HUD.
+          if selectedStorm != nil {
+            stormCard
+              .padding(.trailing, DesignTokens.Layout.minHitTarget + DesignTokens.Spacing.space24)
+          } else if showsReflectivityColorbar {
             RadarMapColorbar(keysClearAir: colorbarKeysClearAir)
+              .allowsHitTesting(false)
           }
         }
         .padding(.leading, DesignTokens.Spacing.space12)
@@ -306,7 +354,6 @@ struct RadarView: View {
           .bottom,
           RadarMapChromeLayout.fieldOverlayBottomInset(controlPanelHeight: controlPanelHeight)
         )
-        .allowsHitTesting(false)
       }
     }
     .overlay(alignment: .bottom) {
@@ -412,6 +459,7 @@ struct RadarView: View {
           .background(DesignTokens.Palette.cardBackground.opacity(0.92), in: Capsule())
       }
       radarLocationChip
+      stormPill
     }
   }
 
@@ -505,6 +553,92 @@ struct RadarView: View {
             .accessibilityLabel(box.accessibilityLabel)
         }
       }
+  }
+
+  @ViewBuilder
+  private var stormPill: some View {
+    TimelineView(.periodic(from: .now, by: 30)) { context in
+      if let threat = StormCellETA.soonestThreat(
+        in: stormCells, city: selectedMapCenter, now: context.date)
+      {
+        Button {
+          Haptic.impact(.light)
+          selectStorm(threat.cell)
+          radarState.focusStorm(at: threat.cell.coordinate, city: selectedMapCenter)
+        } label: {
+          Text(StormCellETACopy.pill(minutes: threat.minutes))
+            .font(.footnote.weight(.semibold))
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(DesignTokens.Palette.radarTextPrimary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .frame(minHeight: DesignTokens.Layout.minHitTarget)
+            .background(Color.black.opacity(0.46), in: Capsule())
+            .overlay(Capsule().stroke(DesignTokens.Palette.cardHairline, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+          StormCellETACopy.pillAccessibilityLabel(
+            minutes: threat.minutes, cityName: stormCityName)
+        )
+        .accessibilityIdentifier(DayCastAccessibility.Radar.stormPill)
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var stormCard: some View {
+    if let cell = selectedStorm {
+      TimelineView(.periodic(from: .now, by: 30)) { context in
+        StormCellETACard(
+          cell: cell,
+          eta: StormCellETA.evaluate(cell: cell, city: selectedMapCenter, now: context.date),
+          cityName: stormCityName,
+          now: context.date,
+          units: store.temperatureUnit,
+          timeZone: radarState.displayTimeZone,
+          onClose: { selectStorm(nil) }
+        )
+      }
+      .transition(.opacity)
+    }
+  }
+
+  private func selectStorm(_ cell: StormCell?) {
+    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+      selectedStormID = cell?.id
+    }
+  }
+
+  /// Storm lines are drawn by Mapbox, so VoiceOver gets its own button per cell.
+  private var stormCellVoiceOver: some View {
+    let now = Date()
+    return Color.clear
+      .frame(width: 1, height: 1)
+      .allowsHitTesting(false)
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Nearby storm cells")
+      .accessibilityChildren {
+        ForEach(stormCells) { cell in
+          Button(
+            StormCellETACopy.summary(
+              cell: cell,
+              eta: StormCellETA.evaluate(cell: cell, city: selectedMapCenter, now: now),
+              cityName: stormCityName,
+              now: now,
+              units: store.temperatureUnit,
+              timeZone: radarState.displayTimeZone
+            )
+          ) { selectStorm(cell) }
+        }
+      }
+  }
+
+  /// Restart storm polls when tab, product, Live/12-hr, overlay or city changes.
+  private var stormPollKey: String {
+    "\(showsStormCells)|\(store.currentLocation?.id.uuidString ?? "olive")"
   }
 
   private func runModeTransitionIfNeeded() async {
