@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		004B281479E9CE3D2711397A /* StormCellStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D348803984369CE7DB2A1367 /* StormCellStore.swift */; };
 		007734721A78571DEA13764B /* CriticalFlowsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D055CCCAAC27A525349671F /* CriticalFlowsUITests.swift */; };
 		0155E68EFDABDB50FB73FD35 /* ForecastDayDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56B9ECCC5BA7C747E15A4A48 /* ForecastDayDetailSheet.swift */; };
 		03CA11047F7C53516CD294A0 /* FireStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DB43BA94E89B3F9E53A773B /* FireStore.swift */; };
@@ -104,6 +105,7 @@
 		4B24820BD3F4E507A6D335A0 /* MapKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C8EA2119040603711FCED49 /* MapKit.framework */; };
 		4B46387FFD01269B634A28A2 /* FeedSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A03E45F0A57F81E3C869483D /* FeedSnapshot.swift */; };
 		4D82BC77CD44D05FB947090B /* NearbyFeedCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E688F5B27F9DF7014D8E57 /* NearbyFeedCard.swift */; };
+		4DE8B5B6B8CBC1B8A84FB34D /* StormCellETATests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87124BFA09EEC4D2D5357423 /* StormCellETATests.swift */; };
 		4E561315C55F68CE272E0172 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF18D20F2770C5CF861F9706 /* SettingsView.swift */; };
 		4F0F682EB8264C4826816933 /* RadarDataset.swift in Sources */ = {isa = PBXBuildFile; fileRef = E159F0CF84BB07AFC93BE8C2 /* RadarDataset.swift */; };
 		4F59A3FCD35CBAC52F778B60 /* RadarControlPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42E137384DF16E6624470BB7 /* RadarControlPanel.swift */; };
@@ -300,6 +302,7 @@
 		CB292585CDF1EF01C8D269A0 /* RadarLiveOpenPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405BF1C53E563CDCB8D89130 /* RadarLiveOpenPolicy.swift */; };
 		CCBBB119C48B05DDBA20FFB8 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6CF8E942DAF5E1E61B1AC5F5 /* SwiftUI.framework */; };
 		CD0C13D01F7F4EE2A3B075CD /* DayCastScoreCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1788DDA014C0E918894B23D /* DayCastScoreCalculatorTests.swift */; };
+		CDCD4614C74CB0FF51D5BB76 /* StormCellService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD25CE794A22CE4BCAFC9674 /* StormCellService.swift */; };
 		CDF1D62BEC2725F5FE3836F1 /* DayCastProProducts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1BEC67534BBA0D4CA902B8D /* DayCastProProducts.swift */; };
 		CDF1EC8A6BDFE32F316F8AA5 /* YourNewsHeadline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60D3B4ADD46D098DD68B4D5 /* YourNewsHeadline.swift */; };
 		CE0CF934080AB4FA947A6AC8 /* RadarLiveCameraPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E06696FC568085178B018376 /* RadarLiveCameraPolicyTests.swift */; };
@@ -328,10 +331,12 @@
 		DD2DE1219B8896359E42BCAA /* WidgetLocationIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A5AF9E68C779614D061E015 /* WidgetLocationIntent.swift */; };
 		DD2E398A678774E34EFFA36A /* RadarPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9054FD5E608454E631CFB339 /* RadarPreferencesTests.swift */; };
 		DD4ECF7D5903D513DE461A08 /* IEMSiteReflectivityPaint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DEBBBD67AF13BFEF4942CCC /* IEMSiteReflectivityPaint.swift */; };
+		DD99151E89058B63156F464F /* StormCellETA.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F8C857DE965CF2065446173 /* StormCellETA.swift */; };
 		DE9F67A5409184A71341BA4D /* OpenWeatherMapModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AEEA6290A57B074770F52FC /* OpenWeatherMapModels.swift */; };
 		DF63DA86213D1400CC46E498 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = 77CB0BCDFD3523F362B23407 /* PostHog */; };
 		E074093D68C305ADF40E6B4D /* ReadableContentWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95BCE48FC1EDB5354E99502E /* ReadableContentWidth.swift */; };
 		E0A0AC890A9B85BCC7543B14 /* GrokProducts.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 7AB0DB4C2E458E445EDC0E3D /* GrokProducts.storekit */; };
+		E0AAE41FD128C80C15461ECB /* StormCellRadarOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DE8A7CB4F4DBE3BAA26E830 /* StormCellRadarOverlay.swift */; };
 		E1658AF82133629060213285 /* MapsGLRadarHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = E334557A34D21749D249EDC3 /* MapsGLRadarHost.swift */; };
 		E1B934D806D4D376C5548828 /* TodayAddCityPaywallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35BF0747A9F89ACAFFAF3CF0 /* TodayAddCityPaywallTests.swift */; };
 		E21D386214062E478AC293B7 /* MetricTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F31C459FFF260032C7CBCE4 /* MetricTile.swift */; };
@@ -357,6 +362,7 @@
 		F05D773777EC5E5332870B98 /* LightningRadarOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E05913C487BA8D2749EFE77 /* LightningRadarOverlay.swift */; };
 		F0D76C618963BA92880E65F3 /* WidgetAlertSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EDC7D406D38772A5AE9E020 /* WidgetAlertSummary.swift */; };
 		F1C49A1AEB5EA22EC88A79CD /* DebugFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E34A144612146BD82FE136B /* DebugFlags.swift */; };
+		F26822C58EAA1C39177F0642 /* StormCellETACard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C3AE022A38423B5C70CF361 /* StormCellETACard.swift */; };
 		F4615E8C0F9834C61A3304AE /* FeedSnapshotBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EC9FD05C92AA2CD1D2C468F /* FeedSnapshotBuilder.swift */; };
 		F53183A359AB2A3856B14161 /* RadarTimelineConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1891FEFDB161B6C30D06811 /* RadarTimelineConfig.swift */; };
 		F56C7056924DEBCA78D6BC06 /* WeatherTimelineProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F1C0F61C05CF6B06EAE741D /* WeatherTimelineProvider.swift */; };
@@ -373,6 +379,7 @@
 		FAA148AE9E644CA696A53EFE /* RadarPlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 681B8EFA71DA2E012D77F4E3 /* RadarPlaybackTests.swift */; };
 		FABE8812FFF191D5DBE0AC4A /* MinutecastEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43F891C2FF47A42F3D04BA76 /* MinutecastEngine.swift */; };
 		FB49DF39846A466D7CECB299 /* WidgetEmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D54D05FF7603861597E4E41 /* WidgetEmptyStateView.swift */; };
+		FBCB324B3152CF801D72F7E7 /* StormCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3493C2BCA466077A76462778 /* StormCell.swift */; };
 		FC24FFEB61F5CBCCF0F10E90 /* GrokBriefCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A901D67FFAF1A7F2237ECDB2 /* GrokBriefCache.swift */; };
 		FD4527F5B9B3550F698E59CF /* GrokContentFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B5FE3A26D1DE38086ED0EC /* GrokContentFilter.swift */; };
 		FD919C4D4D794E4D2E0B9FEF /* HonestyStripCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA6260328F70F42FDB9607AF /* HonestyStripCopy.swift */; };
@@ -484,6 +491,7 @@
 		32A2F7AFCCC49DDF9CD7BA05 /* WidgetRelativeTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetRelativeTime.swift; sourceTree = "<group>"; };
 		32DC6474A1AE6675D73A4379 /* RefsAgreementService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefsAgreementService.swift; sourceTree = "<group>"; };
 		334BC8580E6CF91E81EA9BA3 /* GrokAIResponseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokAIResponseView.swift; sourceTree = "<group>"; };
+		3493C2BCA466077A76462778 /* StormCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCell.swift; sourceTree = "<group>"; };
 		355578D3B0FCEF6BC78B3304 /* AccessibilityChromeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityChromeTests.swift; sourceTree = "<group>"; };
 		35A55DF33C7692982C4A73BF /* GrokProxyConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokProxyConfiguration.swift; sourceTree = "<group>"; };
 		35BF0747A9F89ACAFFAF3CF0 /* TodayAddCityPaywallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayAddCityPaywallTests.swift; sourceTree = "<group>"; };
@@ -506,6 +514,7 @@
 		3C75DB7EB509515CAD1FB40E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		3CB036EBD54ADC3D799E4F0B /* RadarTimelineScrubber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarTimelineScrubber.swift; sourceTree = "<group>"; };
 		3D9E4E6C85D6E24C69A289BC /* IEMSiteReflectivityPaintTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IEMSiteReflectivityPaintTests.swift; sourceTree = "<group>"; };
+		3DE8A7CB4F4DBE3BAA26E830 /* StormCellRadarOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCellRadarOverlay.swift; sourceTree = "<group>"; };
 		3DEBBBD67AF13BFEF4942CCC /* IEMSiteReflectivityPaint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IEMSiteReflectivityPaint.swift; sourceTree = "<group>"; };
 		3EB8FA17ED06C2578F1B1605 /* EnsembleAgreementStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnsembleAgreementStore.swift; sourceTree = "<group>"; };
 		3EDC7D406D38772A5AE9E020 /* WidgetAlertSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetAlertSummary.swift; sourceTree = "<group>"; };
@@ -605,6 +614,7 @@
 		832B84A64F640D16C5823816 /* GrokPrompts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokPrompts.swift; sourceTree = "<group>"; };
 		845CFA7141503B7259F7CF13 /* OpenMeteoMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenMeteoMappingTests.swift; sourceTree = "<group>"; };
 		84E22ED4B4EBA0E030A9996B /* RadarTileProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarTileProvider.swift; sourceTree = "<group>"; };
+		87124BFA09EEC4D2D5357423 /* StormCellETATests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCellETATests.swift; sourceTree = "<group>"; };
 		87159F8D417E8988A505FC20 /* OpenMeteoModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenMeteoModels.swift; sourceTree = "<group>"; };
 		890417C2367E0531D10938A4 /* MRMSNationalSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MRMSNationalSource.swift; sourceTree = "<group>"; };
 		890B34374F9DBEF60DBEC003 /* SafariServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SafariServices.framework; path = System/Library/Frameworks/SafariServices.framework; sourceTree = SDKROOT; };
@@ -619,6 +629,7 @@
 		8EE44934F9006AEA672C7169 /* DayCastDeepLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayCastDeepLinks.swift; sourceTree = "<group>"; };
 		8EECF17A2ACB8D01BFF9AAA5 /* HourlyGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HourlyGraphView.swift; sourceTree = "<group>"; };
 		8F168B5CECD8D70210FC35C5 /* Haptic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptic.swift; sourceTree = "<group>"; };
+		8F8C857DE965CF2065446173 /* StormCellETA.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCellETA.swift; sourceTree = "<group>"; };
 		9054FD5E608454E631CFB339 /* RadarPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarPreferencesTests.swift; sourceTree = "<group>"; };
 		93DB2ABC43A84A7E02CAC21F /* WidgetAppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetAppGroup.swift; sourceTree = "<group>"; };
 		9441131245BEE8DBF12B28F0 /* RadarPreviewCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarPreviewCard.swift; sourceTree = "<group>"; };
@@ -634,6 +645,7 @@
 		9B072FAB6C8278751CF5E72A /* DeveloperAPIKey.swift.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = DeveloperAPIKey.swift.example; sourceTree = "<group>"; };
 		9B5209B61529516137ADA7DA /* FeedAssemblerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedAssemblerTests.swift; sourceTree = "<group>"; };
 		9C39E4354D382B96A752F190 /* AppReviewPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppReviewPrompt.swift; sourceTree = "<group>"; };
+		9C3AE022A38423B5C70CF361 /* StormCellETACard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCellETACard.swift; sourceTree = "<group>"; };
 		9C459B2B538D805B36EF7F19 /* NIFCFireService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NIFCFireService.swift; sourceTree = "<group>"; };
 		9D7852E1B52E12CE9EEB65E2 /* RadarLayerRail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarLayerRail.swift; sourceTree = "<group>"; };
 		9E4F357E890956DA2A359350 /* RadarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarView.swift; sourceTree = "<group>"; };
@@ -702,6 +714,7 @@
 		CBDAB91E9FD622CA3F4F28FE /* GrokOutputVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokOutputVerifier.swift; sourceTree = "<group>"; };
 		CCF1689F1E6B8CBBC6659A92 /* LocationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationsView.swift; sourceTree = "<group>"; };
 		CCFB8F7353E8BD4E8C8D71A9 /* ImageData+Vision.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImageData+Vision.swift"; sourceTree = "<group>"; };
+		CD25CE794A22CE4BCAFC9674 /* StormCellService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCellService.swift; sourceTree = "<group>"; };
 		CD38C886C0ED24BD8434C183 /* DayCast.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DayCast.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CDCD398C47456C76BC945AE6 /* Shimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shimmer.swift; sourceTree = "<group>"; };
 		CDFD59A53B37EF56A3A743B4 /* RefsAgreementStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefsAgreementStore.swift; sourceTree = "<group>"; };
@@ -710,6 +723,7 @@
 		CFF428440D691785729D1494 /* FIRMSService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FIRMSService.swift; sourceTree = "<group>"; };
 		D2191CF5981DA494B1921694 /* WeatherLiveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherLiveActivityAttributes.swift; sourceTree = "<group>"; };
 		D2BE2D034F91F61B3827BE0D /* TodayFirstViewportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayFirstViewportTests.swift; sourceTree = "<group>"; };
+		D348803984369CE7DB2A1367 /* StormCellStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCellStore.swift; sourceTree = "<group>"; };
 		D4AEE70EEECAC60139311156 /* GrokQuickPromptButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokQuickPromptButton.swift; sourceTree = "<group>"; };
 		D669A2FCD562FFC0962207D8 /* TodayGlanceLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayGlanceLayout.swift; sourceTree = "<group>"; };
 		D83F27355A300AE91A235E60 /* SwiftData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftData.framework; path = System/Library/Frameworks/SwiftData.framework; sourceTree = SDKROOT; };
@@ -937,6 +951,12 @@
 				9E4F357E890956DA2A359350 /* RadarView.swift */,
 				E9E4B83C3662F113F38B8E67 /* RadarWarningPolygon.swift */,
 				B3B2CA8969B2AFA803E49F59 /* RainViewerRadarService.swift */,
+				3493C2BCA466077A76462778 /* StormCell.swift */,
+				8F8C857DE965CF2065446173 /* StormCellETA.swift */,
+				9C3AE022A38423B5C70CF361 /* StormCellETACard.swift */,
+				3DE8A7CB4F4DBE3BAA26E830 /* StormCellRadarOverlay.swift */,
+				CD25CE794A22CE4BCAFC9674 /* StormCellService.swift */,
+				D348803984369CE7DB2A1367 /* StormCellStore.swift */,
 				5DFAE53645E7B691344018A8 /* Services */,
 			);
 			path = Radar;
@@ -1090,6 +1110,7 @@
 				28B3DC408402D0244ADFBF08 /* SkyCheckGlanceTests.swift */,
 				FE2408F5BC13951D765A3137 /* SkyCheckPhotoIntakeTests.swift */,
 				9FAD3A1B4C3612CB03477267 /* SkyCheckStreamWriterTests.swift */,
+				87124BFA09EEC4D2D5357423 /* StormCellETATests.swift */,
 				8B559D513732DD98EFDB6DBC /* StormSpotterHonestyTests.swift */,
 				35BF0747A9F89ACAFFAF3CF0 /* TodayAddCityPaywallTests.swift */,
 				44656C52DD09DEA3CC9AAA3E /* TodayFirstRunTests.swift */,
@@ -1794,6 +1815,7 @@
 				7FA1E02CC4C8AD50B6D8A28E /* SkyCheckGlanceTests.swift in Sources */,
 				D530CD08401FDFAB117200CB /* SkyCheckPhotoIntakeTests.swift in Sources */,
 				04ED71ECAC8FF0C7C5284874 /* SkyCheckStreamWriterTests.swift in Sources */,
+				4DE8B5B6B8CBC1B8A84FB34D /* StormCellETATests.swift in Sources */,
 				3A1EA14FD5E0A5C951CA9E35 /* StormSpotterHonestyTests.swift in Sources */,
 				E1B934D806D4D376C5548828 /* TodayAddCityPaywallTests.swift in Sources */,
 				BC3F66EB1BF86F8A8D2C65AC /* TodayFirstRunTests.swift in Sources */,
@@ -1992,6 +2014,12 @@
 				90CD1142095231F291E88289 /* RadarWarningPolygon.swift in Sources */,
 				83FFA219B015D8A317814B34 /* RainAlertService.swift in Sources */,
 				1CC05A5F2898C433F88A7F17 /* RainViewerRadarService.swift in Sources */,
+				FBCB324B3152CF801D72F7E7 /* StormCell.swift in Sources */,
+				DD99151E89058B63156F464F /* StormCellETA.swift in Sources */,
+				F26822C58EAA1C39177F0642 /* StormCellETACard.swift in Sources */,
+				E0AAE41FD128C80C15461ECB /* StormCellRadarOverlay.swift in Sources */,
+				CDCD4614C74CB0FF51D5BB76 /* StormCellService.swift in Sources */,
+				004B281479E9CE3D2711397A /* StormCellStore.swift in Sources */,
 				E074093D68C305ADF40E6B4D /* ReadableContentWidth.swift in Sources */,
 				7F0E420CF9EEA8B2A0B75FD4 /* RefsAgreement.swift in Sources */,
 				528D283ABE8ED982CBB5DB9E /* RefsAgreementChip.swift in Sources */,
