@@ -13,6 +13,7 @@ enum WeatherCondition: Equatable {
   case fog
   case drizzle
   case rain
+  case freezingRain
   case sleet
   case snow
   case snowGrains
@@ -36,7 +37,9 @@ enum WeatherCondition: Equatable {
       self = .drizzle
     case 61, 63, 65:
       self = .rain
-    case 66, 67:
+    case 56, 57, 66, 67:
+      self = .freezingRain
+    case 68, 69, 79:
       self = .sleet
     case 71, 73, 75:
       self = .snow
@@ -68,7 +71,7 @@ enum WeatherCondition: Equatable {
       return "cloud.drizzle.fill"
     case .rain:
       return "cloud.rain.fill"
-    case .sleet:
+    case .freezingRain, .sleet:
       return "cloud.sleet.fill"
     case .snow, .snowGrains, .snowShowers:
       return "cloud.snow.fill"
@@ -90,6 +93,7 @@ enum WeatherCondition: Equatable {
     case .fog: return "Fog"
     case .drizzle: return "Drizzle"
     case .rain: return "Rain"
+    case .freezingRain: return "Freezing Rain"
     case .sleet: return "Sleet"
     case .snow: return "Snow"
     case .snowGrains: return "Snow Grains"
@@ -103,7 +107,7 @@ enum WeatherCondition: Equatable {
   /// Falling precip / convective, not just cloudy. Used to reconcile Now vs HRRR rain-now.
   var isPrecipitating: Bool {
     switch self {
-    case .drizzle, .rain, .sleet, .snow, .snowGrains, .rainShowers, .snowShowers,
+    case .drizzle, .rain, .freezingRain, .sleet, .snow, .snowGrains, .rainShowers, .snowShowers,
       .thunderstorm:
       return true
     case .clear, .mainlyClear, .overcast, .fog, .unknown:
@@ -115,6 +119,7 @@ enum WeatherCondition: Equatable {
   var shortPrecipType: String {
     switch self {
     case .drizzle, .rain, .rainShowers: return "Rain"
+    case .freezingRain: return "Freezing Rain"
     case .sleet: return "Sleet"
     case .snow, .snowGrains, .snowShowers: return "Snow"
     case .thunderstorm: return "T-Storm"
@@ -131,7 +136,8 @@ enum WeatherCondition: Equatable {
   func rowSymbolName(precipChance: Int, isDay: Bool = true) -> String {
     guard precipChance >= 15 else {
       switch self {
-      case .thunderstorm, .rain, .rainShowers, .drizzle, .sleet, .snow, .snowGrains, .snowShowers:
+      case .thunderstorm, .rain, .rainShowers, .drizzle, .freezingRain, .sleet, .snow, .snowGrains,
+        .snowShowers:
         return WeatherCondition.mainlyClear.symbolName(isDay: isDay)
       default:
         return symbolName(isDay: isDay)
@@ -162,7 +168,7 @@ enum WeatherCondition: Equatable {
     case .overcast: return .overcast
     case .fog: return .fog
     case .drizzle, .rain, .rainShowers: return .rain
-    case .sleet: return .sleet
+    case .freezingRain, .sleet: return .sleet
     case .snow, .snowGrains, .snowShowers: return .snow
     case .thunderstorm: return .thunderstorm
     case .unknown: return .neutral

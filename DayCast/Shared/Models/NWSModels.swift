@@ -30,6 +30,9 @@ struct NWSAlert: Identifiable, Codable, Equatable, Hashable {
   /// A single Polygon is stored as one-element MultiPolygon. Point-only alerts are nil.
   /// Absent on history decoded from older builds.
   let polygonCoordinates: [[[[Double]]]]?
+  /// UGC codes this alert covers. Winter products carry these instead of a polygon.
+  /// Nil on history decoded from older builds.
+  let zoneIDs: [String]?
 
   /// When DayCast first recorded this alert (for history sorting / retention).
   let firstSeen: Date
@@ -50,6 +53,7 @@ struct NWSAlert: Identifiable, Codable, Equatable, Hashable {
     geometryVertexCount: Int? = nil,
     geometryBBoxSummary: String? = nil,
     polygonCoordinates: [[[[Double]]]]? = nil,
+    zoneIDs: [String]? = nil,
     firstSeen: Date = Date()
   ) {
     self.id = id
@@ -67,6 +71,7 @@ struct NWSAlert: Identifiable, Codable, Equatable, Hashable {
     self.geometryVertexCount = geometryVertexCount
     self.geometryBBoxSummary = geometryBBoxSummary
     self.polygonCoordinates = polygonCoordinates
+    self.zoneIDs = zoneIDs
     self.firstSeen = firstSeen
   }
 
@@ -187,6 +192,7 @@ struct NWSAlert: Identifiable, Codable, Equatable, Hashable {
     case geometryVertexCount
     case geometryBBoxSummary
     case polygonCoordinates
+    case zoneIDs
     case firstSeen
   }
 
@@ -208,6 +214,7 @@ struct NWSAlert: Identifiable, Codable, Equatable, Hashable {
     geometryVertexCount = try container.decodeIfPresent(Int.self, forKey: .geometryVertexCount)
     geometryBBoxSummary = try container.decodeIfPresent(String.self, forKey: .geometryBBoxSummary)
     polygonCoordinates = try container.decodeIfPresent([[[[Double]]]].self, forKey: .polygonCoordinates)
+    zoneIDs = try container.decodeIfPresent([String].self, forKey: .zoneIDs)
     firstSeen = try container.decodeIfPresent(Date.self, forKey: .firstSeen) ?? Date()
   }
 
@@ -236,8 +243,36 @@ struct NWSAlert: Identifiable, Codable, Equatable, Hashable {
     try container.encodeIfPresent(geometryVertexCount, forKey: .geometryVertexCount)
     try container.encodeIfPresent(geometryBBoxSummary, forKey: .geometryBBoxSummary)
     try container.encodeIfPresent(polygonCoordinates, forKey: .polygonCoordinates)
+    try container.encodeIfPresent(zoneIDs, forKey: .zoneIDs)
     try container.encode(firstSeen, forKey: .firstSeen)
   }
+}
+
+/// NWS zone / county code (UGC), e.g. `KSZ029` or `KSC063`.
+enum NWSZoneID {
+  static func isValid(_ id: String) -> Bool {
+    id.wholeMatch(of: /[A-Z]{2}[CZ][0-9]{3}/) != nil
+  }
+
+  /// Last path component of a `/zones/...` URL. Nil when it is not a UGC.
+  static func parse(url: String) -> String? {
+    guard let last = url.split(separator: "/").last.map(String.init), isValid(last) else {
+      return nil
+    }
+    return last
+  }
+
+  /// Forecast zones (`Z`) and counties (`C`) live under different paths.
+  static func url(for id: String) -> URL? {
+    guard isValid(id) else { return nil }
+    let kind = id.dropFirst(2).first == "C" ? "county" : "forecast"
+    return URL(string: "https://api.weather.gov/zones/\(kind)/\(id)")
+  }
+}
+
+/// `/zones/{type}/{id}`. Only the shape matters here.
+struct NWSZoneResponse: Decodable {
+  let geometry: NWSGeometry?
 }
 
 /// Distinguishes "no alerts" from "couldn't check" so the Alerts tab never
@@ -316,6 +351,8 @@ struct NWSAlertProperties: Decodable {
   let sent: String?
   let expires: String?
   let areaDesc: String?
+  /// `geocode.UGC`, else the ids in `affectedZones`. Nil when neither is usable.
+  let zoneIDs: [String]?
   // Future: effective, onset, status, messageType, category, etc.
 
   private enum CodingKeys: String, CodingKey {
@@ -329,6 +366,12 @@ struct NWSAlertProperties: Decodable {
     case sent
     case expires
     case areaDesc
+    case geocode
+    case affectedZones
+  }
+
+  private struct Geocode: Decodable {
+    let UGC: [String]?
   }
 
   /// `event` is the only required field. Optional fields that come back null or
@@ -349,6 +392,11 @@ struct NWSAlertProperties: Decodable {
     sent = Self.optionalString(container, .sent)
     expires = Self.optionalString(container, .expires)
     areaDesc = Self.optionalString(container, .areaDesc)
+    let ugc = (try? container.decodeIfPresent(Geocode.self, forKey: .geocode))?.UGC ?? []
+    let affected = (try? container.decodeIfPresent([String].self, forKey: .affectedZones)) ?? []
+    let coded = ugc.filter(NWSZoneID.isValid)
+    let ids = coded.isEmpty ? affected.compactMap(NWSZoneID.parse(url:)) : coded
+    zoneIDs = ids.isEmpty ? nil : ids
   }
 
   private static func optionalString(
@@ -502,6 +550,11 @@ struct NWSPointsProperties: Decodable {
   /// County Warning Area office id (`MEG` for Olive Branch). Absent outside NWS coverage.
   let cwa: String?
   let forecastOffice: String?
+  /// Zone and county URLs for the point. Winter alerts list one or the other.
+  let forecastZone: String?
+  let county: String?
+
+  var zoneIDs: [String] { [forecastZone, county].compactMap { $0.flatMap(NWSZoneID.parse(url:)) } }
 }
 
 // MARK: - NWS text products (AFD / PNS for Local briefing)

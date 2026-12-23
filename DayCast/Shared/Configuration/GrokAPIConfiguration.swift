@@ -27,13 +27,13 @@ struct GrokAPIConfiguration {
 
     // Production xAI endpoints (as of 2026)
     self.baseURL = URL(string: "https://api.x.ai/v1")!
-    self.defaultModel = "grok-3-mini"
+    self.defaultModel = "grok-4.3"
     self.chatEndpoint = "chat/completions"
     self.imageGenerationEndpoint = "images/generations"
-    self.imageModel = "grok-imagine-image-quality"
+    self.imageModel = "grok-imagine-image-2.0"
   }
 
-  static let imageModelName = "grok-imagine-image-quality"
+  static let imageModelName = "grok-imagine-image-2.0"
 
   // MARK: - Secure Key Access
 

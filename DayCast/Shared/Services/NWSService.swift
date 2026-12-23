@@ -109,7 +109,8 @@ final class NWSService {
         containsSelectedPoint: true,
         geometryVertexCount: geom?.vertexCount,
         geometryBBoxSummary: geom?.bboxSummary,
-        polygonCoordinates: geom?.polygonCoordinates
+        polygonCoordinates: geom?.polygonCoordinates,
+        zoneIDs: p.zoneIDs
       )
     }
   }
@@ -265,6 +266,20 @@ final class NWSService {
     } catch {
       return nil
     }
+  }
+
+  /// Forecast zone and county ids for the point. Empty for non-US or any failure.
+  func fetchZoneIDs(for location: SavedLocation) async -> [String] {
+    (try? await fetchPoints(for: location))?.properties.zoneIDs ?? []
+  }
+
+  /// MultiPolygon rings for one zone or county. Nil on any failure: the radar draws nothing.
+  func fetchZoneShape(id: String) async -> [[[[Double]]]]? {
+    guard let url = NWSZoneID.url(for: id), let data = try? await getData(url: url) else {
+      return nil
+    }
+    return (try? JSONDecoder().decode(NWSZoneResponse.self, from: data))?.geometry?
+      .polygonCoordinates
   }
 
   func fetchTextProductSummaries(type: String, cwa: String) async -> [NWSTextProductSummary] {

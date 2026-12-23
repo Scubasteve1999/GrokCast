@@ -56,6 +56,7 @@ enum DayCastAccessibility {
     static let alertsSlot = "daycast.today.alertsSlot"
     static let honestyStrip = "daycast.today.honestyStrip"
     static let refsAgreement = "daycast.today.refsAgreement"
+    static let winterPrecip = "daycast.today.winterPrecip"
     static let forecastEraNotice = "daycast.today.forecastEraNotice"
     static let forecastEraNoticeDismiss = "daycast.today.forecastEraNotice.dismiss"
     static let forecastEraNoticeCard = "daycast.today.forecastEraNotice.card"
@@ -75,6 +76,8 @@ enum DayCastAccessibility {
     static let hudLookingAt = "daycast.radar.hud.lookingAt"
     static let unavailableCard = "daycast.radar.unavailable"
     static let unavailableRetry = "daycast.radar.unavailableRetry"
+    static let stormCard = "daycast.radar.stormCard"
+    static let stormPill = "daycast.radar.stormPill"
   }
 
   enum Grok {

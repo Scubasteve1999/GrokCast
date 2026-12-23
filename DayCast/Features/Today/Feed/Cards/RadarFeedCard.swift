@@ -110,6 +110,7 @@ enum RadarFeedCopy {
   static func precipWord(for condition: WeatherCondition) -> String {
     switch condition {
     case .thunderstorm: return "Storm"
+    case .freezingRain: return "Freezing rain"
     case .sleet: return "Sleet"
     case .snow, .snowGrains, .snowShowers: return "Snow"
     default: return "Rain"

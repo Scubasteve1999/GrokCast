@@ -2,9 +2,9 @@ import Foundation
 import MapboxCommon
 import MapboxMaps
 
-/// Mapbox fetches IEM RIDGE tiles itself. Intercept N0B PNG bodies and key
-/// clear-air clutter to transparent before the raster layer paints. N0S,
-/// mosaic, and basemap traffic pass through untouched.
+/// Mapbox fetches IEM RIDGE tiles itself. Intercept N0B and CONUS composite PNG
+/// bodies and key clear-air clutter to transparent before the raster layer
+/// paints. N0S, HRRR, and basemap traffic pass through untouched.
 final class IEMN0BTileInterceptor: NSObject, HttpServiceInterceptorInterface {
   static let shared = IEMN0BTileInterceptor()
 
@@ -48,7 +48,9 @@ final class IEMN0BTileInterceptor: NSObject, HttpServiceInterceptorInterface {
       return
     }
 
-    let keyed = IEMSiteReflectivityPaint.keyClutter(in: payload.data)
+    let keyed = IEMSiteReflectivityPaint.keyClutter(
+      in: payload.data,
+      keepsLightRain: IEMSiteReflectivityPaint.isNationalComposite(url: response.request.url))
     let data = HttpResponseData(
       headers: payload.headers, code: payload.code, data: keyed)
     let rewritten = HttpResponse(

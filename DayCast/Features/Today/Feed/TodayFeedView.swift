@@ -115,7 +115,8 @@ struct TodayFeedView: View {
   /// the office line but drops its ensemble range.
   private var displayedHonestyContent: HonestyStripCopy.Content? {
     guard let honestyContent else { return nil }
-    return TodaySummaryLine.statesTiming(summaryLine)
+    let stripStatesTiming = winterOutlook?.statesTiming == true && snapshot.hasHourly
+    return stripStatesTiming || TodaySummaryLine.statesTiming(summaryLine)
       ? honestyContent.withoutEnsembleTiming() : honestyContent
   }
 
@@ -138,6 +139,12 @@ struct TodayFeedView: View {
     return refsStore.payload(for: store.currentLocation?.id.uuidString)
   }
 
+  private var winterOutlook: WinterPrecipOutlook? {
+    WinterPrecipOutlook.make(
+      weather: weather, alerts: store.displayableActiveAlerts,
+      fallbackUnit: store.temperatureUnit)
+  }
+
   /// Calm one-liner above Now: warning, REFS window/agreement, or hourly chance.
   private var summaryLine: String? {
     guard store.weatherError == nil || !weather.hourly.isEmpty else { return nil }
@@ -145,6 +152,8 @@ struct TodayFeedView: View {
       warningEvent: officialWarningEvent,
       refs: refsPayload,
       ensembleDisagrees: honestyContent?.showsEnsembleLine == true,
+      winter: winterOutlook,
+      nowcast: currentMinutecast,
       hourly: weather.hourly,
       timeZone: weather.locationTimeZone
     )
@@ -156,7 +165,8 @@ struct TodayFeedView: View {
       weatherError: store.weatherError,
       showsStandaloneHonestyStrip: showsStandaloneHonestyStrip,
       showsForecastEraNotice: showsForecastEraNotice,
-      showsRefsAgreement: refsPayload != nil
+      showsRefsAgreement: FeedAssembler.showsRefsChip(refsPayload, winter: winterOutlook),
+      showsWinterPrecip: winterOutlook != nil
     )
   }
 
@@ -227,6 +237,8 @@ struct TodayFeedView: View {
                 if let refsPayload {
                   RefsAgreementChip(payload: refsPayload, timeZone: weather.locationTimeZone)
                 }
+              case .winterPrecip:
+                winterPrecipStrip
               case .item(let item):
                 feedCard(for: item, plated: false)
               }
@@ -246,6 +258,8 @@ struct TodayFeedView: View {
                   if let refsPayload {
                     RefsAgreementChip(payload: refsPayload, timeZone: weather.locationTimeZone)
                   }
+                case .winterPrecip:
+                  winterPrecipStrip
                 case .item(let item):
                   feedCard(for: item, plated: false)
                 default:
@@ -409,6 +423,13 @@ struct TodayFeedView: View {
           plated: plated
         )
       }
+    }
+  }
+
+  @ViewBuilder
+  private var winterPrecipStrip: some View {
+    if let winterOutlook {
+      WinterPrecipStrip(outlook: winterOutlook)
     }
   }
 

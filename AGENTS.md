@@ -21,19 +21,11 @@ This document governs all AI agent work on this iOS project.
 
 Notification category IDs use `DAYCAST_*`. In-process deep link uses `Notification.Name.dayCastDeepLink` (raw `"daycast.deepLink"`).
 
-**Always work from the app repo root**:
+**Always work from this repo's root**, wherever it is cloned (the folder may be named `DayCast` or `GrokCast`).
+On the Mac, avoid `~/Documents/GrokCast`: it is an iCloud-synced mirror of the same repo, and git and
+xcodebuild operations there can hang indefinitely.
 
-```bash
-cd ~/Projects/GrokCast
-# ~/Documents/GrokCast is an iCloud-synced mirror of the same repo — avoid it,
-# git and xcodebuild operations there can hang indefinitely.
-```
-
-| Path | What it is |
-|------|------------|
-| `~/Projects/GrokCast` (sources under `DayCast/`) | **iOS app** (this repo) |
-| `~/Projects/GrokCast/docs/*.html` | Marketing/support site — static HTML inside this repo |
-| `~/Documents/GrokCast` | iCloud-synced mirror — do not work from here |
+`docs/*.html` is the marketing/support site: static HTML inside this repo, not a separate one.
 
 ## Stack
 
@@ -54,8 +46,8 @@ Run all commands from the app repo root above.
 ### Build
 
 ```bash
-# Name lookups can fail ("Unable to find a device") when several runtimes exist; use the ID.
-SIM_ID=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max (' | grep -oE '[0-9A-F-]{36}')
+# Picks an iPhone 17 on the newest installed iOS. Use the ID; name lookups can fail with several runtimes.
+SIM_ID=$(xcrun simctl list devices available | awk '/^--/{ios=/^-- iOS/} ios && /^ +iPhone 17 \(/' | tail -1 | grep -oE '[0-9A-F-]{36}')
 xcodebuild -project DayCast.xcodeproj -scheme DayCast \
   -destination "id=$SIM_ID" build
 ```
@@ -63,8 +55,8 @@ xcodebuild -project DayCast.xcodeproj -scheme DayCast \
 Clean build when needed:
 
 ```bash
-# Name lookups can fail ("Unable to find a device") when several runtimes exist; use the ID.
-SIM_ID=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max (' | grep -oE '[0-9A-F-]{36}')
+# Picks an iPhone 17 on the newest installed iOS. Use the ID; name lookups can fail with several runtimes.
+SIM_ID=$(xcrun simctl list devices available | awk '/^--/{ios=/^-- iOS/} ios && /^ +iPhone 17 \(/' | tail -1 | grep -oE '[0-9A-F-]{36}')
 xcodebuild -project DayCast.xcodeproj -scheme DayCast \
   -destination "id=$SIM_ID" clean build
 ```
@@ -74,8 +66,8 @@ xcodebuild -project DayCast.xcodeproj -scheme DayCast \
 Always run tests after non-trivial changes:
 
 ```bash
-# Name lookups can fail ("Unable to find a device") when several runtimes exist; use the ID.
-SIM_ID=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max (' | grep -oE '[0-9A-F-]{36}')
+# Picks an iPhone 17 on the newest installed iOS. Use the ID; name lookups can fail with several runtimes.
+SIM_ID=$(xcrun simctl list devices available | awk '/^--/{ios=/^-- iOS/} ios && /^ +iPhone 17 \(/' | tail -1 | grep -oE '[0-9A-F-]{36}')
 xcodebuild -project DayCast.xcodeproj -scheme DayCast \
   -destination "id=$SIM_ID" test
 ```
@@ -141,7 +133,7 @@ rm -rf ~/Library/Developer/Xcode/DerivedData/DayCast-*
 xed .                      # open in Xcode
 ```
 
-**Default simulator:** `iPhone 17 Pro Max`. Also available: iPhone 17 Pro, 17, 17e, Air.
+**Default simulator:** `iPhone 17` on the newest installed iOS. Never test on an older iOS when a newer one is installed.
 
 ## Hard rules
 
@@ -154,7 +146,6 @@ xed .                      # open in Xcode
 7. Prefer plain `URLSession` + async/await; no new networking libraries.
 8. `Identifiable` in Codable forecast models must use **stable Date-based IDs** (`var id: Date { time }`), never `UUID()`.
 9. Widgets read App Group snapshots only — **never call weather/AI APIs from the widget extension**.
-10. Build/archive from the **Documents** tree when `xcodebuild` hangs on Desktop/iCloud-synced paths.
 
 ## Style & architecture
 
@@ -166,29 +157,6 @@ xed .                      # open in Xcode
 - Naming: `*Service.swift` (managers), `*Store.swift` (observable state), feature views end in `View.swift`
 - Grok prompts centralized in `Shared/Grok/GrokPrompts.swift`
 - Radar subsystem under `Features/Radar/` (Mapbox representable + loader/timeline/playback)
-
-### Layout (high level)
-
-```
-DayCast/
-├── DayCast.xcodeproj/
-├── DayCast/
-│   ├── App/
-│   ├── Features/          # Today, Forecast, Radar, Alerts, GrokAI, Locations, Settings, …
-│   ├── Shared/
-│   │   ├── Models/
-│   │   ├── Services/      # WeatherStore, Location, OpenMeteo, NWS, XAI, …
-│   │   ├── Grok/
-│   │   └── Components/
-│   └── Resources/
-├── DayCastWidgets/
-├── DayCastTests/
-├── DayCastUITests/
-├── Scripts/               # archive_for_testflight, increment_build, upload_testflight, …
-├── project.yml
-├── CLAUDE.md
-└── AGENTS.md
-```
 
 ## Common gotchas
 

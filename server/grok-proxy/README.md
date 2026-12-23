@@ -66,8 +66,10 @@ headers keep the reservation: the provider may already have billed the work. Quo
 failures fail closed and never fall back to KV. KV now stores daily reports, not live quotas.
 OpenWeatherMap cache misses use a separate atomic bucket, outside the AI global count.
 
-The proxy accepts only the current app models (`grok-3-mini`, `grok-4.3`, and
-`grok-imagine-image-quality`). Chat output defaults to 1,024 tokens and is capped at 4,096;
+The proxy accepts only the current app models (`grok-4.3` and `grok-imagine-image-2.0`)
+plus `grok-3-mini` and `grok-imagine-image-quality`, which 1.0.19 and earlier still send.
+`reasoning_effort` is accepted only as `none`, and only on `grok-4.3`.
+Chat output defaults to 1,024 tokens and is capped at 4,096;
 images are limited to one URL result. Input is bounded to 4 MiB, 64 messages, and 32,000
 text characters (image prompts: 8,000). Vision accepts one embedded JPEG. Unknown fields,
 remote image URLs, alternate token-limit fields, tools, and query overrides are rejected

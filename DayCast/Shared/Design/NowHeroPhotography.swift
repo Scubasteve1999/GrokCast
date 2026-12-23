@@ -24,7 +24,7 @@ enum NowHeroPhotography {
       return isDay ? "NewsHeroDawn" : "NewsHeroSky"
     case .overcast, .fog, .unknown:
       return "NewsHeroHaze"
-    case .drizzle, .rain, .rainShowers, .sleet, .snow, .snowGrains, .snowShowers:
+    case .drizzle, .rain, .rainShowers, .freezingRain, .sleet, .snow, .snowGrains, .snowShowers:
       return "NewsHeroStorm"
     case .thunderstorm:
       return "NewsHeroLightning"
