@@ -150,11 +150,19 @@ final class RadarWarningPolygonTests: XCTestCase {
     }
   }
 
+  /// Winter storm, ice and advisory products are not storm boxes. They are drawn as zone
+  /// outlines by `RadarWinterZoneOutline` (see `RadarWinterZoneOutlineTests`).
   func testExcludesAdvisoriesWatchesStatementsAndOtherWarnings() {
     let excluded = [
       "Heat Advisory",
       "Extreme Heat Warning",
       "Winter Storm Warning",
+      "Ice Storm Warning",
+      "Blizzard Warning",
+      "Lake Effect Snow Warning",
+      "Winter Storm Watch",
+      "Winter Weather Advisory",
+      "Freezing Rain Advisory",
       "Tornado Watch",
       "Severe Thunderstorm Watch",
       "Flash Flood Watch",

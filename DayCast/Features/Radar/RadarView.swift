@@ -13,6 +13,7 @@ struct RadarView: View {
   @State private var radarOpacity: Double = RadarPreferences.radarOpacity
   @State private var radarChromeWidth: CGFloat = 0
   @State private var radarState = RadarState()
+  @State private var winterZoneStore = RadarWinterZoneStore()
   @State private var recenterDefaultTrigger: UUID?
   @State private var recenterUserCoordinate: CLLocationCoordinate2D?
   @State private var chaseDecluttered = RadarPreferences.chaseDecluttered
@@ -136,6 +137,11 @@ struct RadarView: View {
       }
       .task(id: store.currentLocation?.id) {
         fireStore.refresh(around: selectedMapCenter)
+      }
+      .task(id: winterZoneKey) {
+        guard store.selectedTab == .radar else { return }
+        await winterZoneStore.refresh(
+          for: store.currentLocation, alerts: store.displayableActiveAlerts)
       }
       .task(id: lightningPollKey) {
         if store.selectedTab == .radar, showsLightningOverlay {
@@ -266,6 +272,7 @@ struct RadarView: View {
                 fireSnapshot: fireStore.snapshot,
                 lightningSnapshot: lightningStore.snapshot,
                 alerts: store.displayableActiveAlerts,
+                winterOutlines: winterZoneStore.outlines,
                 stormCells: stormCells,
                 selectedStormCellID: selectedStormID,
                 onStormCellTap: { selectStorm($0) }
@@ -327,6 +334,10 @@ struct RadarView: View {
                 in: Capsule()
               )
               .accessibilityLabel(lightningStore.attributionLabel)
+              .allowsHitTesting(false)
+          }
+          if !winterZoneStore.outlines.isEmpty {
+            RadarWinterLegend(entries: RadarWinterZoneOutline.legend(winterZoneStore.outlines))
               .allowsHitTesting(false)
           }
           // The card takes the colorbar's spot; stacked, they run into the top HUD.
@@ -654,6 +665,13 @@ struct RadarView: View {
     }
 
     radarState.completeTransition()
+  }
+
+  /// Reload winter zone shapes when the tab, city, or winter alerts change.
+  private var winterZoneKey: String {
+    let key = RadarWinterZoneStore.refreshKey(
+      location: store.currentLocation, alerts: store.displayableActiveAlerts)
+    return "\(store.selectedTab == .radar)|\(key)"
   }
 
   /// Restart lightning polls when tab, toggle, Live/12-hr, or city changes.

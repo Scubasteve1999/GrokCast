@@ -40,6 +40,8 @@ enum TodayFeedRow: Equatable, Identifiable {
   case forecastEraNotice
   /// REFS timing window. Not the WFO strip and not the forecast-era notice.
   case refsAgreement
+  /// Rain / ice / snow changeover. Hidden unless winter precip is in play.
+  case winterPrecip
   case item(FeedItem)
 
   var id: String {
@@ -48,6 +50,7 @@ enum TodayFeedRow: Equatable, Identifiable {
     case .honestyStrip: "honestyStrip"
     case .forecastEraNotice: "forecastEraNotice"
     case .refsAgreement: "refsAgreement"
+    case .winterPrecip: "winterPrecip"
     case .item(let item): item.id
     }
   }

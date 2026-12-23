@@ -17,8 +17,8 @@ Run all commands from the app repo root above.
 ### Build
 
 ```bash
-# Name lookups can fail ("Unable to find a device") when several runtimes exist; use the ID.
-SIM_ID=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max (' | grep -oE '[0-9A-F-]{36}')
+# Picks an iPhone 17 on the newest installed iOS. Use the ID; name lookups can fail with several runtimes.
+SIM_ID=$(xcrun simctl list devices available | awk '/^--/{ios=/^-- iOS/} ios && /^ +iPhone 17 \(/' | tail -1 | grep -oE '[0-9A-F-]{36}')
 xcodebuild -project DayCast.xcodeproj -scheme DayCast \
   -destination "id=$SIM_ID" build
 ```
@@ -28,15 +28,15 @@ xcodebuild -project DayCast.xcodeproj -scheme DayCast \
 Always run tests after non-trivial changes:
 
 ```bash
-# Name lookups can fail ("Unable to find a device") when several runtimes exist; use the ID.
-SIM_ID=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max (' | grep -oE '[0-9A-F-]{36}')
+# Picks an iPhone 17 on the newest installed iOS. Use the ID; name lookups can fail with several runtimes.
+SIM_ID=$(xcrun simctl list devices available | awk '/^--/{ios=/^-- iOS/} ios && /^ +iPhone 17 \(/' | tail -1 | grep -oE '[0-9A-F-]{36}')
 xcodebuild -project DayCast.xcodeproj -scheme DayCast \
   -destination "id=$SIM_ID" test
 ```
 
 Archive/TestFlight and project-regeneration commands: see `AGENTS.md`.
 
-**Default simulator:** `iPhone 17 Pro Max`. Also available: iPhone 17 Pro, 17, 17e, Air.
+**Default simulator:** `iPhone 17` on the newest installed iOS. Never test on an older iOS when a newer one is installed.
 
 ## Hard rules
 

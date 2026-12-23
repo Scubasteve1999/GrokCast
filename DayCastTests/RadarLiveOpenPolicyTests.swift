@@ -124,6 +124,10 @@ final class RadarLiveOpenPolicyTests: XCTestCase {
     )
     XCTAssertEqual(
       RadarFeedCopy.title(conditionCode: 66),
+      "Freezing rain now · National radar"
+    )
+    XCTAssertEqual(
+      RadarFeedCopy.title(conditionCode: 68),
       "Sleet now · National radar"
     )
     XCTAssertEqual(
@@ -185,6 +189,10 @@ final class RadarLiveOpenPolicyTests: XCTestCase {
     )
     XCTAssertEqual(
       RadarFeedCopy.siteTitle(conditionCode: 66, siteID: "NQA", ageLine: age),
+      "Freezing rain now · NQA"
+    )
+    XCTAssertEqual(
+      RadarFeedCopy.siteTitle(conditionCode: 68, siteID: "NQA", ageLine: age),
       "Sleet now · NQA"
     )
     XCTAssertEqual(
