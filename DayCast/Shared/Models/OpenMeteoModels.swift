@@ -300,7 +300,8 @@ enum OpenMeteoDailyDerivation {
 
   private static func isWetWeatherCode(_ code: Int) -> Bool {
     switch code {
-    case 51, 53, 55, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99:
+    case 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 68, 69, 71, 73, 75, 77, 79, 80, 81, 82, 85, 86,
+      95, 96, 99:
       return true
     default:
       return false

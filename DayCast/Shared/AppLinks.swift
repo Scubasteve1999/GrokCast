@@ -55,6 +55,7 @@ enum DayCastAccessibility {
     static let alertsSlot = "daycast.today.alertsSlot"
     static let honestyStrip = "daycast.today.honestyStrip"
     static let refsAgreement = "daycast.today.refsAgreement"
+    static let winterPrecip = "daycast.today.winterPrecip"
     static let forecastEraNotice = "daycast.today.forecastEraNotice"
     static let forecastEraNoticeDismiss = "daycast.today.forecastEraNotice.dismiss"
     static let forecastEraNoticeCard = "daycast.today.forecastEraNotice.card"

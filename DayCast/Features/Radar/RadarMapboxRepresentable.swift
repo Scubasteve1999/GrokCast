@@ -15,6 +15,8 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
   var lightningSnapshot: LightningSnapshot = LightningSnapshot()
   /// Same NWS alerts the HUD uses. Overlay filters to warning polygons only.
   var alerts: [NWSAlert] = []
+  /// Winter zone outlines. Shapes load after the alerts, so they arrive separately.
+  var winterOutlines: [RadarWinterZoneOutline.Drawn] = []
 
   func makeUIView(context: Context) -> MapView {
     if let token = DeveloperAPIKey.mapbox, !token.isEmpty {
@@ -47,7 +49,8 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
       recenterUserCoordinate: recenterUserCoordinate,
       fireSnapshot: fireSnapshot,
       lightningSnapshot: lightningSnapshot,
-      alerts: alerts
+      alerts: alerts,
+      winterOutlines: winterOutlines
     )
   }
 
@@ -210,6 +213,7 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         self.lastAppliedFireSignature = nil
         self.lastAppliedLightningSignature = nil
         self.lastAppliedWarningSignature = nil
+        self.lastAppliedWinterSignature = nil
         self.mapsGLHost.onLayerStateChange = { [weak self, weak mapView] in
           guard let self, let mapView else { return }
           self.refreshDesiredState(on: mapView)
@@ -233,6 +237,8 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
     private var pendingShowLightningLayer = false
     private var lastAppliedWarningSignature: String?
     private var pendingAlerts: [NWSAlert] = []
+    private var lastAppliedWinterSignature: String?
+    private var pendingWinterOutlines: [RadarWinterZoneOutline.Drawn] = []
     private let mapsGLHost = MapsGLRadarHost()
     private let polarHost = Level3PolarMetalHost()
     private var polarLayerInstalled = false
@@ -253,7 +259,8 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
       recenterUserCoordinate: CLLocationCoordinate2D?,
       fireSnapshot: FireSnapshot,
       lightningSnapshot: LightningSnapshot,
-      alerts: [NWSAlert]
+      alerts: [NWSAlert],
+      winterOutlines: [RadarWinterZoneOutline.Drawn]
     ) {
       MapViewHostingSanitizer.sanitize(mapView)
       lastRadarState = radarState
@@ -263,6 +270,7 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
       pendingLightningSnapshot = lightningSnapshot
       pendingShowLightningLayer = radarState.showLightningLayer && !radarState.showsFuture
       pendingAlerts = alerts
+      pendingWinterOutlines = winterOutlines
 
       if radarState.cameraSessionID != lastCameraSessionID {
         lastCameraSessionID = radarState.cameraSessionID
@@ -345,6 +353,7 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         showFireLayer: pendingShowFireLayer
       )
       reconcileWarningOverlay(mapView: mapView, alerts: pendingAlerts)
+      reconcileWinterOverlay(mapView: mapView, outlines: pendingWinterOutlines)
       reconcileLightningOverlay(
         mapView: mapView,
         snapshot: pendingLightningSnapshot,
@@ -396,6 +405,19 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         lastAppliedWarningSignature = signature
       } else {
         NWSWarningRadarOverlay.ensureLayers(on: mapView)
+      }
+    }
+
+    private func reconcileWinterOverlay(
+      mapView: MapView, outlines: [RadarWinterZoneOutline.Drawn]
+    ) {
+      guard mapView.mapboxMap.isStyleLoaded else { return }
+      let signature = RadarWinterZoneOutline.overlaySignature(outlines)
+      if lastAppliedWinterSignature != signature {
+        NWSWarningRadarOverlay.applyWinter(outlines: outlines, on: mapView)
+        lastAppliedWinterSignature = signature
+      } else {
+        NWSWarningRadarOverlay.ensureWinterLayers(on: mapView)
       }
     }
 
@@ -650,6 +672,7 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         showFireLayer: pendingShowFireLayer
       )
       reconcileWarningOverlay(mapView: mapView, alerts: pendingAlerts)
+      reconcileWinterOverlay(mapView: mapView, outlines: pendingWinterOutlines)
       reconcileLightningOverlay(
         mapView: mapView,
         snapshot: pendingLightningSnapshot,
@@ -672,6 +695,7 @@ struct RadarMapboxRepresentable: UIViewRepresentable {
         showFireLayer: pendingShowFireLayer
       )
       reconcileWarningOverlay(mapView: mapView, alerts: pendingAlerts)
+      reconcileWinterOverlay(mapView: mapView, outlines: pendingWinterOutlines)
       reconcileLightningOverlay(
         mapView: mapView,
         snapshot: pendingLightningSnapshot,

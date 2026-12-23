@@ -265,7 +265,7 @@ enum TonightOutlook {
       }
     }
     if wet {
-      let type = honestyWet ? nowPrecipType(weather) : dominantPrecipType(hours)
+      let type = honestyWet ? nowToLaterType(weather, hours: hours) : dominantPrecipType(hours)
       switch period {
       case .tonight: return "\(type) overnight"
       case .thisAfternoon: return "\(type) this afternoon"
@@ -319,10 +319,26 @@ enum TonightOutlook {
     return period == .tonight ? "Quiet tonight" : nil
   }
 
+  /// "Rain", or "Rain to snow" when the window turns wintry. "Rain overnight" beside a strip
+  /// that says it changes to snow at 10pm would be two stories.
+  private static func nowToLaterType(_ weather: DayCastWeather, hours: [HourlyForecast]) -> String {
+    let now = nowPrecipType(weather)
+    let wet = hours.filter { $0.precipChance >= 40 && isWetCode($0.weatherCode) }
+    guard !wet.isEmpty else { return now }
+    let later = dominantPrecipType(wet)
+    guard later != now, ["Snow", "Sleet", "Freezing rain"].contains(later) else { return now }
+    return "\(now) to \(later.lowercased())"
+  }
+
   /// Now / next-hour precip type when hourly window looks dry.
   private static func nowPrecipType(_ weather: DayCastWeather) -> String {
     if isStormCode(weather.conditionCode) { return "Storm" }
     if isSnowCode(weather.conditionCode) { return "Snow" }
+    switch WeatherCondition(fromWMO: weather.conditionCode) {
+    case .freezingRain: return "Freezing rain"
+    case .sleet: return "Sleet"
+    default: break
+    }
     let text = weather.conditionText.lowercased()
     if text.contains("snow") { return "Snow" }
     if text.contains("storm") || text.contains("thunder") { return "Storm" }
@@ -452,16 +468,27 @@ enum TonightOutlook {
     var rain = 0
     var snow = 0
     var storm = 0
+    var freezingRain = 0
+    var sleet = 0
     for hour in source {
       if isStormCode(hour.weatherCode) {
         storm += 1
       } else if isSnowCode(hour.weatherCode) {
         snow += 1
+      } else if WeatherCondition(fromWMO: hour.weatherCode) == .freezingRain {
+        freezingRain += 1
+      } else if WeatherCondition(fromWMO: hour.weatherCode) == .sleet {
+        sleet += 1
       } else if isWetCode(hour.weatherCode) {
         rain += 1
       }
     }
-    if storm >= rain, storm >= snow, storm > 0 { return "Storm" }
+    let ice = max(freezingRain, sleet)
+    if storm >= rain, storm >= snow, storm >= ice, storm > 0 { return "Storm" }
+    // Ties go to the icier word: it is the one that changes plans.
+    if ice > 0, ice >= rain, ice >= snow {
+      return freezingRain >= sleet ? "Freezing rain" : "Sleet"
+    }
     if snow > rain { return "Snow" }
     return "Rain"
   }
@@ -513,7 +540,8 @@ enum TonightOutlook {
 
   static func isWetCode(_ code: Int) -> Bool {
     switch code {
-    case 51, 53, 55, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99:
+    case 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 68, 69, 71, 73, 75, 77, 79, 80, 81, 82, 85, 86,
+      95, 96, 99:
       return true
     default:
       return false

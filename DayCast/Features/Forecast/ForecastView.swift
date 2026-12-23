@@ -404,6 +404,13 @@ private struct ForecastHourlySection: View {
     )
   }
 
+  /// Same engine and inputs as Today, so both tabs show one sentence.
+  private var winterOutlook: WinterPrecipOutlook? {
+    WinterPrecipOutlook.make(
+      weather: weather, alerts: store.displayableActiveAlerts,
+      fallbackUnit: store.temperatureUnit)
+  }
+
   private var seriesOptions: [HourlyGraphSeries] {
     HourlyGraphSeries.available(in: hours)
   }
@@ -440,6 +447,11 @@ private struct ForecastHourlySection: View {
         onInspectedHourChange: { inspectedHour = $0 }
       )
       .frame(height: HourlyGraphLayout.height(for: .full))
+
+      if let winterOutlook {
+        // Already plated in the wide layout; a second plate would nest.
+        WinterPrecipStrip(outlook: winterOutlook, plated: !plated)
+      }
 
       HourlySeriesPicker(options: seriesOptions, selection: $series, compact: false)
 

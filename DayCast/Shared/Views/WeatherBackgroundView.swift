@@ -29,7 +29,7 @@ private enum WeatherBackgroundCategory {
     case 3: return .overcast
     case 45, 48: return .fog
     case 51, 53, 55, 61, 63, 65, 80, 81, 82: return .rain
-    case 66, 67: return .sleet
+    case 56, 57, 66, 67, 68, 69, 79: return .sleet
     case 71, 73, 75, 77, 85, 86: return .snow
     case 95, 96, 99: return .thunderstorm
     default: return .neutral

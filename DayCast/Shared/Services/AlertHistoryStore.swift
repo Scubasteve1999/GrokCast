@@ -52,6 +52,7 @@ enum AlertHistoryStore {
           geometryVertexCount: alert.geometryVertexCount ?? prior.geometryVertexCount,
           geometryBBoxSummary: alert.geometryBBoxSummary ?? prior.geometryBBoxSummary,
           polygonCoordinates: alert.polygonCoordinates ?? prior.polygonCoordinates,
+          zoneIDs: alert.zoneIDs ?? prior.zoneIDs,
           firstSeen: prior.firstSeen
         )
       } else {
@@ -71,6 +72,7 @@ enum AlertHistoryStore {
           geometryVertexCount: alert.geometryVertexCount,
           geometryBBoxSummary: alert.geometryBBoxSummary,
           polygonCoordinates: alert.polygonCoordinates,
+          zoneIDs: alert.zoneIDs,
           firstSeen: now
         )
       }
