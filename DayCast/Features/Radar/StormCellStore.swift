@@ -51,3 +51,36 @@ final class StormCellStore {
     cells = []
   }
 }
+
+#if DEBUG
+extension StormCellStore {
+  /// Simulator screenshot hook: `-PreviewStormCard` selects a tracked storm on Live
+  /// Radar so the storm card can be captured without tapping a storm line.
+  static var debugPreviewStormCard: Bool {
+    ProcessInfo.processInfo.arguments.contains("-PreviewStormCard")
+  }
+
+  /// Used only when the live feed has no tracked cells, so the card still has
+  /// something to show. Never runs outside the screenshot hook.
+  func debugSeedPreviewCell(near center: CLLocationCoordinate2D) -> String {
+    let cell = StormCell(
+      id: "debug-preview-storm",
+      radarID: "DBG",
+      latitude: center.latitude + 0.25,
+      longitude: center.longitude - 0.45,
+      observedAt: Date().addingTimeInterval(-4 * 60),
+      radarRangeNM: 30,
+      motion: StormCell.Motion(towardDegrees: 70, speedMPH: 38),
+      maxDBZ: 58,
+      hailInches: 1.25,
+      severeHailPercent: 40,
+      mesocycloneRank: nil,
+      hasTVS: false
+    )
+    if !cells.contains(where: { $0.id == cell.id }) {
+      cells.append(cell)
+    }
+    return cell.id
+  }
+}
+#endif

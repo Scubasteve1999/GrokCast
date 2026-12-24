@@ -25,6 +25,11 @@ struct DayCastApp: App {
           .paywallSheet()
           .tint(.accentColor)
           .task {
+            #if DEBUG
+            if StormCellStore.debugPreviewStormCard {
+              WeatherStore.shared.selectedTab = .radar
+            }
+            #endif
             await subscriptionManager.start()
             await ForecastEraNotice.refreshRemote()
           }

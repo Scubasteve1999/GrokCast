@@ -310,3 +310,44 @@ extension YearInWeather {
     return lines.joined(separator: "\n")
   }
 }
+
+// MARK: - Grok write failures
+
+/// Why "Write it with Grok" failed on the recap, so the summary card can say
+/// something specific when today's Grok allowance is used up.
+enum YearInWeatherGrokFailure: Equatable {
+  case dailyLimit
+  case other
+
+  static let genericMessage = "Grok couldn't write this one, so here are the numbers."
+  static let dailyLimitMessage =
+    "You've used today's Grok writes. Your recap above is still yours to share — try again tomorrow."
+
+  /// The device-side limiter throws `GrokAPIError.dailyLimitReached`; the proxy
+  /// answers 429, or an error body that says the limit was reached.
+  static func classify(_ error: Error) -> YearInWeatherGrokFailure {
+    if let error = error as? GrokAPIError, case .dailyLimitReached = error {
+      return .dailyLimit
+    }
+    if let error = error as? GrokAPIServiceError {
+      switch error {
+      case .apiError(let statusCode, let message):
+        if statusCode == 429 || message.lowercased().contains("limit reached") {
+          return .dailyLimit
+        }
+      case .invalidResponse(let statusCode):
+        if statusCode == 429 { return .dailyLimit }
+      case .missingAPIKey:
+        break
+      }
+    }
+    return .other
+  }
+
+  var message: String {
+    switch self {
+    case .dailyLimit: Self.dailyLimitMessage
+    case .other: Self.genericMessage
+    }
+  }
+}

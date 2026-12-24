@@ -20,6 +20,8 @@ struct RadarView: View {
   @State private var showDisplayOptions = false
   @State private var controlPanelHeight: CGFloat = 156
   @State private var selectedStormID: String?
+  /// Measured width of the right-side layer rail, so the storm card can clear it.
+  @State private var layerRailWidth: CGFloat = 0
   private let stormStore = StormCellStore.shared
 
   /// Camera / tile center follows the selected weather location (not device GPS).
@@ -154,6 +156,32 @@ struct RadarView: View {
         }
       }
       .task(id: stormPollKey) {
+        #if DEBUG
+        if StormCellStore.debugPreviewStormCard {
+          store.selectedTab = .radar
+          if radarState.selectedProduct.isSiteProduct {
+            // Storm tracks only exist on National radar. Switching changes
+            // stormPollKey, which restarts this task on National.
+            await radarState.setProduct(.reflectivity, userInitiated: true)
+            return
+          }
+          if showsStormCells {
+            stormStore.startPolling(around: selectedMapCenter)
+            for _ in 0..<20 where stormStore.cells.isEmpty {
+              try? await Task.sleep(for: .milliseconds(500))
+            }
+            let center = selectedMapCenter
+            func miles(_ cell: StormCell) -> Double {
+              let o = StormGeometry.offset(from: center, to: cell.coordinate)
+              return (o.x * o.x + o.y * o.y).squareRoot()
+            }
+            let nearest = stormStore.cells.min { miles($0) < miles($1) }
+            selectedStormID =
+              nearest?.id ?? stormStore.debugSeedPreviewCell(near: center)
+          }
+          return
+        }
+        #endif
         selectedStormID = nil
         if showsStormCells {
           stormStore.startPolling(around: selectedMapCenter)
@@ -310,6 +338,7 @@ struct RadarView: View {
         RadarLayerRail(radarState: radarState) {
           showDisplayOptions = true
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { layerRailWidth = $0 }
         .padding(.trailing, DesignTokens.Spacing.space12)
         .padding(
           .bottom,
@@ -343,7 +372,10 @@ struct RadarView: View {
           // The card takes the colorbar's spot; stacked, they run into the top HUD.
           if selectedStorm != nil {
             stormCard
-              .padding(.trailing, DesignTokens.Layout.minHitTarget + DesignTokens.Spacing.space24)
+              .padding(
+                .trailing,
+                RadarMapChromeLayout.stormCardTrailingClearance(railWidth: layerRailWidth)
+              )
           } else if showsReflectivityColorbar {
             RadarMapColorbar(keysClearAir: colorbarKeysClearAir)
               .allowsHitTesting(false)
