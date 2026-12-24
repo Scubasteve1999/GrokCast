@@ -15,7 +15,10 @@ struct YearInWeatherView: View {
   @State private var loadingKey: String?
   @State private var loadingID: UUID?
   @State private var writingKeys: Set<String> = []
-  @State private var failedSummaryKeys: Set<String> = []
+  @State private var failedSummaries: [String: YearInWeatherGrokFailure] = [:]
+  /// Rendered share pictures, keyed by cache key plus the summary they show.
+  @State private var sharePayloads: [String: YearInWeatherSharePayload] = [:]
+  @State private var shareSheetPayload: YearInWeatherSharePayload?
 
   private let year: Int
 
@@ -272,8 +275,8 @@ struct YearInWeatherView: View {
         .font(DesignTokens.Typography.body())
         .foregroundStyle(DesignTokens.Palette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
-      if failedSummaryKeys.contains(key) {
-        Text("Grok couldn't write this one, so here are the numbers.")
+      if let failure = failedSummaries[key] {
+        Text(failure.message)
           .font(DesignTokens.Typography.caption())
           .foregroundStyle(DesignTokens.Palette.textTertiary)
       }
@@ -298,16 +301,59 @@ struct YearInWeatherView: View {
           .disabled(isWriting)
         }
         Spacer()
-        ShareLink(item: recap.shareText(summary: summary)) {
-          Label("Share", systemImage: "square.and.arrow.up")
-            .font(DesignTokens.Typography.subsection())
-            .frame(minHeight: DesignTokens.Layout.minHitTarget)
-        }
-        .foregroundStyle(DesignTokens.Palette.accent)
+        shareButton(recap, summary: summary, key: key)
       }
     }
     .padding(DesignTokens.Layout.cardPadding)
     .dayCastCard()
+    .task(id: shareKey(key, summary: summary)) {
+      renderShareCardIfNeeded(recap, summary: summary, key: key)
+    }
+  }
+
+  private func shareKey(_ key: String, summary: String) -> String {
+    "\(key)|\(summary)"
+  }
+
+  @ViewBuilder
+  private func shareButton(_ recap: YearInWeather, summary: String, key: String) -> some View {
+    let label = Label("Share", systemImage: "square.and.arrow.up")
+      .font(DesignTokens.Typography.subsection())
+      .frame(minHeight: DesignTokens.Layout.minHitTarget)
+    if let payload = sharePayloads[shareKey(key, summary: summary)], payload.image != nil {
+      Button {
+        shareSheetPayload = payload
+      } label: {
+        label
+      }
+      .buttonStyle(.plain)
+      .foregroundStyle(DesignTokens.Palette.accent)
+      .accessibilityIdentifier("daycast.yearInWeather.share")
+      .sheet(
+        isPresented: Binding(
+          get: { shareSheetPayload != nil },
+          set: { if !$0 { shareSheetPayload = nil } }
+        )
+      ) {
+        if let shareSheetPayload {
+          YearInWeatherActivitySheet(payload: shareSheetPayload)
+            .presentationDetents([.medium, .large])
+        }
+      }
+    } else {
+      // Picture not ready or rendering failed: share the plain text, as before.
+      ShareLink(item: recap.shareText(summary: summary)) {
+        label
+      }
+      .foregroundStyle(DesignTokens.Palette.accent)
+      .accessibilityIdentifier("daycast.yearInWeather.share")
+    }
+  }
+
+  private func renderShareCardIfNeeded(_ recap: YearInWeather, summary: String, key: String) {
+    let id = shareKey(key, summary: summary)
+    guard sharePayloads[id] == nil else { return }
+    sharePayloads[id] = YearInWeatherShareRenderer.payload(recap: recap, summary: summary)
   }
 
   private func errorPlate(_ message: String) -> some View {
@@ -348,6 +394,12 @@ struct YearInWeatherView: View {
     do {
       recaps[key] = try await YearInWeatherService.fetch(
         for: location, year: year, unit: store.temperatureUnit)
+      #if DEBUG
+      // Simulator screenshot hook for the daily-limit line.
+      if ProcessInfo.processInfo.arguments.contains("-PreviewGrokLimit") {
+        failedSummaries[key] = .dailyLimit
+      }
+      #endif
     } catch {
       // Switching cities cancels the old fetch; that is not an error to show.
       if Task.isCancelled || OpenMeteoService.isNonUserFacing(error) { return }
@@ -362,7 +414,7 @@ struct YearInWeatherView: View {
   private func writeSummary(_ recap: YearInWeather, location: SavedLocation) async {
     let key = Self.cacheKey(location)
     writingKeys.insert(key)
-    failedSummaryKeys.remove(key)
+    failedSummaries[key] = nil
     defer { writingKeys.remove(key) }
     do {
       let text = try await GrokAPIService.complete(
@@ -379,10 +431,10 @@ struct YearInWeatherView: View {
         Haptic.notification(.success)
         grokSummaries[key] = accepted
       } else {
-        failedSummaryKeys.insert(key)
+        failedSummaries[key] = .other
       }
     } catch {
-      failedSummaryKeys.insert(key)
+      failedSummaries[key] = YearInWeatherGrokFailure.classify(error)
     }
   }
 }
@@ -392,4 +444,222 @@ struct YearInWeatherView: View {
     YearInWeatherView()
       .environment(WeatherStore.shared)
   }
+}
+
+import SwiftUI
+import UIKit
+
+/// Picture card for sharing the year-in-weather recap: city and year, the
+/// hottest and coldest days, precipitation and snow, the monthly average-high
+/// strip, the summary, and DayCast branding with the campaign link.
+///
+/// Always drawn in the dark palette, matching the recap screen, which forces
+/// dark appearance.
+struct YearInWeatherShareCard: View {
+  static let width: CGFloat = 390
+
+  let recap: YearInWeather
+  let summary: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: DesignTokens.Spacing.space20) {
+      header
+      records
+      totals
+      monthlyStrip
+      Text(summary)
+        .font(DesignTokens.Typography.body())
+        .foregroundStyle(DesignTokens.Palette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+      footer
+    }
+    .padding(DesignTokens.Spacing.space24)
+    .frame(width: Self.width, alignment: .leading)
+    .background(DesignTokens.Palette.bgPrimary)
+    .environment(\.colorScheme, .dark)
+    .environment(\.dynamicTypeSize, .large)
+  }
+
+  private var header: some View {
+    VStack(alignment: .leading, spacing: DesignTokens.Spacing.space4) {
+      HStack(spacing: DesignTokens.Spacing.space8) {
+        Image(systemName: "cloud.sun.fill")
+          .font(.system(size: 15, weight: .semibold))
+          .foregroundStyle(DesignTokens.Palette.accent)
+        Text("DAYCAST")
+          .font(.system(size: 13, weight: .bold))
+          .tracking(1.6)
+          .foregroundStyle(DesignTokens.Palette.textSecondary)
+      }
+      Text(recap.locationName)
+        .font(DesignTokens.Typography.callout())
+        .foregroundStyle(DesignTokens.Palette.textSecondary)
+        .padding(.top, DesignTokens.Spacing.space8)
+      Text(recap.title)
+        .font(.system(size: 32, weight: .bold))
+        .foregroundStyle(DesignTokens.Palette.textPrimary)
+      Text(recap.rangeLabel)
+        .font(DesignTokens.Typography.caption())
+        .foregroundStyle(DesignTokens.Palette.textTertiary)
+    }
+  }
+
+  private var records: some View {
+    HStack(alignment: .top, spacing: DesignTokens.Spacing.space16) {
+      record(
+        label: "Hottest", record: recap.hottest, tint: DesignTokens.Palette.accentWarm)
+      record(
+        label: "Coldest", record: recap.coldest, tint: DesignTokens.Palette.accentCool)
+    }
+    .padding(DesignTokens.Layout.cardPadding)
+    .dayCastCard(elevated: true)
+  }
+
+  private func record(label: String, record: YearInWeather.DayRecord, tint: Color) -> some View {
+    VStack(alignment: .leading, spacing: DesignTokens.Spacing.space4) {
+      Text(label)
+        .font(DesignTokens.Typography.caption())
+        .foregroundStyle(DesignTokens.Palette.textTertiary)
+      Text(recap.unit.formatShort(record.value))
+        .font(.system(size: 44, weight: .semibold))
+        .foregroundStyle(tint)
+        .monospacedDigit()
+      Text(recap.dayLabel(record.date))
+        .font(DesignTokens.Typography.callout())
+        .foregroundStyle(DesignTokens.Palette.textSecondary)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var totals: some View {
+    HStack(alignment: .top, spacing: DesignTokens.Spacing.space12) {
+      stat(label: "Precipitation", value: recap.formatPrecipitation(recap.totalPrecipitation))
+      stat(label: "Snow", value: recap.formatSnowfall(recap.totalSnowfall))
+      if let gust = recap.windiest {
+        stat(label: "Strongest gust", value: recap.unit.formatWind(gust.value))
+      }
+    }
+    .padding(DesignTokens.Layout.cardPadding)
+    .dayCastCard()
+  }
+
+  private func stat(label: String, value: String) -> some View {
+    VStack(alignment: .leading, spacing: DesignTokens.Spacing.space4) {
+      Text(label)
+        .font(DesignTokens.Typography.caption())
+        .foregroundStyle(DesignTokens.Palette.textTertiary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+      Text(value)
+        .font(DesignTokens.Typography.metric())
+        .foregroundStyle(DesignTokens.Palette.textPrimary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .monospacedDigit()
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var monthlyStrip: some View {
+    let highs = recap.monthlyHighs
+    let minHigh = highs.map(\.averageHigh).min() ?? 0
+    let maxHigh = highs.map(\.averageHigh).max() ?? 1
+    let span = max(maxHigh - minHigh, 1)
+    let barMaxHeight: CGFloat = 72
+    let barMinHeight: CGFloat = 10
+
+    return VStack(alignment: .leading, spacing: DesignTokens.Spacing.space12) {
+      Text("Average high by month")
+        .font(DesignTokens.Typography.subsection())
+        .foregroundStyle(DesignTokens.Palette.textPrimary)
+      HStack(alignment: .bottom, spacing: DesignTokens.Spacing.space4) {
+        ForEach(highs) { month in
+          let fraction = (month.averageHigh - minHigh) / span
+          let isPeak = month.month == recap.hottestMonth?.month
+          VStack(spacing: DesignTokens.Spacing.space4) {
+            Text(recap.unit.formatShort(month.averageHigh))
+              .font(DesignTokens.Typography.micro())
+              .foregroundStyle(
+                isPeak ? DesignTokens.Palette.textPrimary : DesignTokens.Palette.textTertiary
+              )
+              .monospacedDigit()
+              .lineLimit(1)
+              .minimumScaleFactor(0.6)
+            RoundedRectangle(cornerRadius: DesignTokens.Spacing.space4, style: .continuous)
+              .fill(isPeak ? DesignTokens.Palette.accentWarm : DesignTokens.Palette.cardStroke)
+              .frame(height: barMinHeight + (barMaxHeight - barMinHeight) * fraction)
+            Text(YearInWeather.monthInitial(month.month))
+              .font(DesignTokens.Typography.micro())
+              .foregroundStyle(DesignTokens.Palette.textTertiary)
+          }
+          .frame(maxWidth: .infinity)
+        }
+      }
+    }
+    .padding(DesignTokens.Layout.cardPadding)
+    .dayCastCard()
+  }
+
+  private var footer: some View {
+    HStack {
+      Text("Shared from DayCast")
+        .font(DesignTokens.Typography.caption())
+        .foregroundStyle(DesignTokens.Palette.textSecondary)
+      Spacer()
+      Text("apps.apple.com")
+        .font(DesignTokens.Typography.caption())
+        .foregroundStyle(DesignTokens.Palette.accent)
+    }
+    .padding(.top, DesignTokens.Spacing.space4)
+  }
+}
+
+/// What the recap's Share button hands to the share sheet.
+struct YearInWeatherSharePayload {
+  let text: String
+  let url: URL
+  /// Nil when rendering failed; the share then falls back to plain text.
+  let image: UIImage?
+  let previewTitle: String
+}
+
+@MainActor
+enum YearInWeatherShareRenderer {
+  static let scale: CGFloat = 3
+
+  static func render(recap: YearInWeather, summary: String) -> UIImage? {
+    let renderer = ImageRenderer(content: YearInWeatherShareCard(recap: recap, summary: summary))
+    renderer.scale = scale
+    renderer.isOpaque = true
+    guard let image = renderer.uiImage, image.size.width > 0, image.size.height > 0 else {
+      return nil
+    }
+    return image
+  }
+
+  static func payload(recap: YearInWeather, summary: String) -> YearInWeatherSharePayload {
+    YearInWeatherSharePayload(
+      text: recap.shareText(summary: summary),
+      url: ShareAttribution.appStoreURL(for: .yearInWeather),
+      image: render(recap: recap, summary: summary),
+      previewTitle: "\(recap.locationName): \(recap.title)"
+    )
+  }
+}
+
+/// Presents the system share sheet with the picture and the text (which ends in
+/// the campaign link) as separate items, so Messages and X get both.
+struct YearInWeatherActivitySheet: UIViewControllerRepresentable {
+  let payload: YearInWeatherSharePayload
+
+  func makeUIViewController(context: Context) -> UIActivityViewController {
+    var items: [Any] = []
+    if let image = payload.image {
+      items.append(image)
+    }
+    items.append(payload.text)
+    return UIActivityViewController(activityItems: items, applicationActivities: nil)
+  }
+
+  func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
