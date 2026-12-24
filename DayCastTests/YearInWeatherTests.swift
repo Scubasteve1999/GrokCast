@@ -365,4 +365,94 @@ final class YearInWeatherTests: XCTestCase {
   func testEntryTitleNamesTheRecapYear() {
     XCTAssertEqual(MoreHubSheet.yearInWeatherTitle(year: 2026), "Your 2026 in weather")
   }
+
+  // MARK: - Grok write failures
+
+  func testDeviceLimiterDailyLimitMapsToTheLimitMessage() {
+    let failure = YearInWeatherGrokFailure.classify(
+      GrokAPIError.dailyLimitReached(resetsAt: Date()))
+
+    XCTAssertEqual(failure, .dailyLimit)
+    XCTAssertEqual(
+      failure.message,
+      "You've used today's Grok writes. Your recap above is still yours to share — try again tomorrow."
+    )
+  }
+
+  func testDeviceLimiterDailyLimitWithoutResetDateStillMapsToTheLimitMessage() {
+    XCTAssertEqual(
+      YearInWeatherGrokFailure.classify(GrokAPIError.dailyLimitReached(resetsAt: nil)), .dailyLimit)
+  }
+
+  func testProxyLimitResponsesMapToTheLimitMessage() {
+    XCTAssertEqual(
+      YearInWeatherGrokFailure.classify(
+        GrokAPIServiceError.apiError(statusCode: 429, message: "Too Many Requests")),
+      .dailyLimit)
+    XCTAssertEqual(
+      YearInWeatherGrokFailure.classify(
+        GrokAPIServiceError.apiError(statusCode: 403, message: "Daily limit reached")),
+      .dailyLimit)
+    XCTAssertEqual(
+      YearInWeatherGrokFailure.classify(GrokAPIServiceError.invalidResponse(statusCode: 429)),
+      .dailyLimit)
+  }
+
+  func testOtherGrokFailuresKeepTheGenericMessage() {
+    let others: [Error] = [
+      GrokAPIServiceError.apiError(statusCode: 500, message: "upstream error"),
+      GrokAPIServiceError.apiError(statusCode: 503, message: "temporarily unavailable"),
+      GrokAPIServiceError.apiError(statusCode: 401, message: "incorrect api key"),
+      GrokAPIServiceError.invalidResponse(statusCode: nil),
+      GrokAPIServiceError.missingAPIKey,
+      GrokAPIError.proRequired,
+      URLError(.notConnectedToInternet),
+    ]
+    for error in others {
+      let failure = YearInWeatherGrokFailure.classify(error)
+      XCTAssertEqual(failure, .other, "\(error)")
+      XCTAssertEqual(failure.message, "Grok couldn't write this one, so here are the numbers.")
+    }
+  }
+
+  // MARK: - Share picture
+
+  @MainActor
+  func testShareRendererProducesANonEmptyPicture() throws {
+    let recap = sampleRecap()
+    let image = try XCTUnwrap(
+      YearInWeatherShareRenderer.render(recap: recap, summary: recap.localSummary))
+
+    XCTAssertEqual(image.size.width, YearInWeatherShareCard.width)
+    XCTAssertGreaterThan(image.size.height, 300)
+    XCTAssertEqual(image.scale, YearInWeatherShareRenderer.scale)
+    let data = try XCTUnwrap(image.pngData())
+    XCTAssertGreaterThan(data.count, 10_000)
+  }
+
+  @MainActor
+  func testSharePayloadCarriesTheTextAndCampaignLink() {
+    let recap = sampleRecap()
+    let payload = YearInWeatherShareRenderer.payload(recap: recap, summary: "A hot one.")
+
+    XCTAssertEqual(payload.text, recap.shareText(summary: "A hot one."))
+    XCTAssertEqual(payload.url, ShareAttribution.appStoreURL(for: .yearInWeather))
+    XCTAssertTrue(payload.url.absoluteString.contains("share_year_in_weather"))
+    XCTAssertNotNil(payload.image)
+  }
+
+  // MARK: - Storm card layout
+
+  func testStormCardClearanceUsesTheMeasuredRailWidth() {
+    // Rail: 44 pt button + 8 pt padding each side = 60, plus 12 pt trailing inset, plus 8 pt gap.
+    XCTAssertEqual(RadarMapChromeLayout.stormCardTrailingClearance(railWidth: 60), 80)
+    // Before the rail is measured, fall back to the same token size.
+    XCTAssertEqual(RadarMapChromeLayout.stormCardTrailingClearance(railWidth: 0), 80)
+    // A wider rail (for example larger controls) pushes the card further left.
+    XCTAssertEqual(RadarMapChromeLayout.stormCardTrailingClearance(railWidth: 72), 92)
+    // The old inset (44 + 24 = 68) was narrower than the rail's footprint (60 + 12 = 72).
+    XCTAssertGreaterThan(
+      RadarMapChromeLayout.stormCardTrailingClearance(railWidth: 60),
+      DesignTokens.Layout.minHitTarget + DesignTokens.Spacing.space24)
+  }
 }
