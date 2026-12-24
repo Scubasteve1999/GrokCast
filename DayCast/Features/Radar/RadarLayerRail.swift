@@ -7,6 +7,25 @@ enum RadarMapChromeLayout {
 
   static let overlayGap: CGFloat = 8
 
+  /// Trailing inset from the map's right edge to the rail's leading edge, plus a gap,
+  /// so the storm card and its close button never slide under the rail.
+  ///
+  /// The card's trailing padding is measured from the trailing edge of the overlay,
+  /// which is also where the rail's trailing padding is measured from. `railWidth` is
+  /// the rail's measured width; before the first layout pass it falls back to the
+  /// rail's token size (a 44 pt button plus 8 pt padding on each side).
+  static func stormCardTrailingClearance(
+    railWidth: CGFloat,
+    railTrailingPadding: CGFloat = DesignTokens.Spacing.space12,
+    gap: CGFloat = DesignTokens.Spacing.space8
+  ) -> CGFloat {
+    let rail =
+      railWidth > 0
+      ? railWidth
+      : DesignTokens.Layout.minHitTarget + DesignTokens.Spacing.space8 * 2
+    return rail + railTrailingPadding + gap
+  }
+
   /// Colorbar and layer rail sit on the same baseline above the Live dock.
   static func fieldOverlayBottomInset(
     tabBarClearance: CGFloat = WeatherStageSheet.tabBarClearance,
