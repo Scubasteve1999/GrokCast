@@ -7,6 +7,11 @@
  */
 
 import { classify, stubPayload } from "./agreement.js";
+import {
+  agreementCacheKey,
+  readCachedAgreement,
+  writeCachedAgreement,
+} from "./agreement-cache.js";
 import { readEraNotice } from "./era-notice.js";
 import { domainFor } from "./grid.js";
 import {
@@ -74,6 +79,10 @@ export default {
 
     const hours = hoursParam(url);
     const now = new Date();
+    const cacheKey = agreementCacheKey(lat, lon, timeZone, hours, now);
+    const cached = await readCachedAgreement(env, cacheKey);
+    if (cached) return json(cached, 200, 600);
+
     try {
       const refsCycle = await findRefsCycle(fetch, domain, now, hours);
       if (!refsCycle) return json({ error: "refs_unavailable", parallel: true }, 503);
@@ -98,6 +107,8 @@ export default {
         domain,
         asOf: now,
       });
+      // A REFS-only answer is not saved, so HRRR can join on the next request.
+      if (hrrrHours) await writeCachedAgreement(env, cacheKey, payload);
       return json(payload, 200, 600);
     } catch {
       return json({ error: "refs_unavailable", parallel: true }, 503);
