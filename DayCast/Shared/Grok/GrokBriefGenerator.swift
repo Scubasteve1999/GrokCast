@@ -46,22 +46,15 @@ enum GrokBriefGenerator {
       feature: feature,
       maxTokens: takeMaxTokens
     )
-    let localBrief = {
-      LocalWeatherBrief.make(
+    let raw =
+      streamed.isEmpty
+      ? LocalWeatherBrief.make(
         weather: weather,
         unit: unit,
         locationName: location,
         activeAlerts: alertEvents
       )
-    }
-    var raw = streamed.isEmpty ? localBrief() : streamed
-    // Only Grok text the keyword screen already accepted is worth a second opinion.
-    if !streamed.isEmpty,
-      let accepted = GrokContentFilter.acceptedText(GrokBriefText.visible(streamed)),
-      await GrokOutputVerifier.verify(.brief(accepted)).blocks
-    {
-      raw = localBrief()
-    }
+      : streamed
 
     guard
       let brief = GrokBriefText.finalize(

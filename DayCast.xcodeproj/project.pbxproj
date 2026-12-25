@@ -40,7 +40,6 @@
 		16F076BA8684F3FFB4D993B8 /* DayCastScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DFDE8EE769A07E52C609DCC /* DayCastScore.swift */; };
 		179300F310531FB50546D4F9 /* GrokInputBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B25BF1F86F4FE7D9B9BD34B3 /* GrokInputBar.swift */; };
 		17EB8E463000A221D1019D4C /* DayCastDeepLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE44934F9006AEA672C7169 /* DayCastDeepLinks.swift */; };
-		17FF15CC89AB7C9C354072C3 /* GrokOutputVerifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3124A09E8C5D176A909D8CD1 /* GrokOutputVerifierTests.swift */; };
 		18D1F0A3DFEB34A754BE172B /* RadarLiveOpenPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD92E31CA2EEE492A20ED3E /* RadarLiveOpenPolicyTests.swift */; };
 		1938FDDFB37D594DDA89757E /* ForecastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7E2855BEEF9B966A4362489 /* ForecastView.swift */; };
 		19E31E6604A85EA280FBB686 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6FA010DD5E336453535FDB /* DesignTokens.swift */; };
@@ -65,7 +64,6 @@
 		2AE069319A85E956E7B7ECEF /* AlertsGrokSummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49A6923E2CAB5B5F85E5F2F1 /* AlertsGrokSummaryCard.swift */; };
 		2AFB5B6416D43802D2896996 /* RadarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E4F357E890956DA2A359350 /* RadarView.swift */; };
 		2D0B5681F52721E52F7481F9 /* RefsAgreementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 374C61509457A3C129259857 /* RefsAgreementTests.swift */; };
-		2EFC3BC4E6D0917C96C91C89 /* GrokOutputVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBDAB91E9FD622CA3F4F28FE /* GrokOutputVerifier.swift */; };
 		2F39AD16E0AF01F8A6E60DF3 /* SkyCheckGlance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB6F193540F15639B2BAE31 /* SkyCheckGlance.swift */; };
 		2FB8C0C6D738C069F0EF58BB /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 28AA26061ED0E34060C8F2DC /* AppIntents.framework */; };
 		30538C6720A62DF1B367221C /* GrokAIViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B884314715997DAC2C6B68E7 /* GrokAIViewModel.swift */; };
@@ -497,7 +495,6 @@
 		2EAA01BFCA534DFEAFC4234E /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		2F2BAC2624670EB888754267 /* WidgetAlertStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetAlertStyle.swift; sourceTree = "<group>"; };
 		306ECD3246649B1FF1234CA0 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
-		3124A09E8C5D176A909D8CD1 /* GrokOutputVerifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokOutputVerifierTests.swift; sourceTree = "<group>"; };
 		313EDB6CF096C61129D31746 /* NWSWarningRadarOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NWSWarningRadarOverlay.swift; sourceTree = "<group>"; };
 		31A1DE14AE016BA6482615A3 /* NWSModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NWSModels.swift; sourceTree = "<group>"; };
 		32971976381AF1BF69D7B043 /* RadarTileTrafficMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarTileTrafficMonitor.swift; sourceTree = "<group>"; };
@@ -733,7 +730,6 @@
 		CA836E076434C4855D633891 /* GrokBriefSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokBriefSafetyTests.swift; sourceTree = "<group>"; };
 		CB6513F466629BAD8F714FDB /* GrokBriefReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokBriefReport.swift; sourceTree = "<group>"; };
 		CB671C40840164D603BD500B /* DayCastAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayCastAppIntents.swift; sourceTree = "<group>"; };
-		CBDAB91E9FD622CA3F4F28FE /* GrokOutputVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrokOutputVerifier.swift; sourceTree = "<group>"; };
 		CCF1689F1E6B8CBBC6659A92 /* LocationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationsView.swift; sourceTree = "<group>"; };
 		CCFB8F7353E8BD4E8C8D71A9 /* ImageData+Vision.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImageData+Vision.swift"; sourceTree = "<group>"; };
 		CD25CE794A22CE4BCAFC9674 /* StormCellService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StormCellService.swift; sourceTree = "<group>"; };
@@ -1103,7 +1099,6 @@
 				ACE02B6B5C8371EDB6C2893F /* GrokAccessRulesTests.swift */,
 				E19CDB9A004475F7737C31CD /* GrokBriefCacheTests.swift */,
 				CA836E076434C4855D633891 /* GrokBriefSafetyTests.swift */,
-				3124A09E8C5D176A909D8CD1 /* GrokOutputVerifierTests.swift */,
 				9A15C5E0675C1F05E2A91A1F /* GrokUsageLimiterTests.swift */,
 				56513E7BC2195AFBE168BDFD /* HonestyStripCopyTests.swift */,
 				E3049625A2F18937DEF5D733 /* HourlyGraphTests.swift */,
@@ -1302,7 +1297,6 @@
 				A901D67FFAF1A7F2237ECDB2 /* GrokBriefCache.swift */,
 				2B235B9CBAA953293A277D1D /* GrokBriefCopy.swift */,
 				7C3D8CD954F1FE8D31908313 /* GrokBriefGenerator.swift */,
-				CBDAB91E9FD622CA3F4F28FE /* GrokOutputVerifier.swift */,
 				CB6513F466629BAD8F714FDB /* GrokBriefReport.swift */,
 				82AFDBD5FA7F7FC588A7F9B5 /* GrokBriefSafety.swift */,
 				A7B5FE3A26D1DE38086ED0EC /* GrokContentFilter.swift */,
@@ -1823,7 +1817,6 @@
 				62B2BA71DF593418B4C33F62 /* GrokAccessRulesTests.swift in Sources */,
 				CEE76050B36DF69DC7544CF5 /* GrokBriefCacheTests.swift in Sources */,
 				32FF7B01937F553DB7019D71 /* GrokBriefSafetyTests.swift in Sources */,
-				17FF15CC89AB7C9C354072C3 /* GrokOutputVerifierTests.swift in Sources */,
 				72BBDBFD282D519CC1A0198A /* GrokUsageLimiterTests.swift in Sources */,
 				E891FAED0958E207480C91B2 /* HonestyStripCopyTests.swift in Sources */,
 				B095626A5A2B2AE76BCFE511 /* HourlyGraphTests.swift in Sources */,
@@ -1953,7 +1946,6 @@
 				FC24FFEB61F5CBCCF0F10E90 /* GrokBriefCache.swift in Sources */,
 				40D667C89DBD62BD8BC2797C /* GrokBriefCopy.swift in Sources */,
 				A7367342D8B69602DE566B23 /* GrokBriefGenerator.swift in Sources */,
-				2EFC3BC4E6D0917C96C91C89 /* GrokOutputVerifier.swift in Sources */,
 				155C8BA21F4FCB11F2BE818E /* GrokBriefReport.swift in Sources */,
 				727EDB8342EED3D4401D4B46 /* GrokBriefSafety.swift in Sources */,
 				FD4527F5B9B3550F698E59CF /* GrokContentFilter.swift in Sources */,
